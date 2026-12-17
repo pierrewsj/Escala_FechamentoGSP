@@ -72,14 +72,14 @@ function setPublicData(people,config,preview=false) {
   state.publicConfig=config||{};
   state.preview=preview;
   const n=state.publicPeople.length;
-  $('teamStatus').textContent=preview?'Prévia administrativa • não publicada.':n?n+' colaboradores disponíveis • '+(state.publicConfig.month||'mês ainda não informado'):'Escala ainda não publicada. Volte após a validação administrativa.';
+  $('teamStatus').textContent=preview?(n?'PRÉVIA NÃO OFICIAL • '+n+' colaboradores • mês '+(state.publicConfig.month||'a confirmar'):'Escala em conferência • carregamento ainda não concluído'):(n?n+' colaboradores disponíveis • '+(state.publicConfig.month||'mês ainda não informado'):'Escala ainda não publicada.');
   renderTeamList();
 }
 async function loadPublicRoster() {
   const res=await request('publicRoster');
   if(!res?.ok)throw new Error(res?.error||'Falha ao carregar escala pública.');
-  setPublicData(res.people||[],res.config||{},false);
-  setConnection('online',res.config?.published?'Escala publicada':'Aguardando publicação');
+  setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
+  setConnection('online',res.config?.published?'Escala publicada':'Prévia de escala');
 }
 function showPerson(person) {
   state.person=person;
@@ -89,7 +89,7 @@ function showPerson(person) {
   const today=todayISO(),m=state.config?.month||'';
   state.selectedDay=validMonth(m)&&today.slice(0,7)===m?+today.slice(-2):1;
   render();
-  setConnection('online',state.preview?'Prévia administrativa':'Consulta disponível');
+  setConnection('online',state.preview?'Prévia em conferência':'Consulta disponível');
 }
 async function refresh(silent=false) {
   const was=state.person?state.person.name+'|'+state.person.shift:'';
@@ -205,7 +205,7 @@ function bind(){
 async function start(){bind();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
   if(!api()){setConnection('offline','Configuração pendente');$('teamStatus').textContent='Falta configurar a URL da API.';return;}
-  try{await loadPublicRoster();}catch(e){setConnection('offline','API indisponível');$('teamStatus').textContent='Não foi possível carregar a escala: '+e.message;}
+  try{await loadPublicRoster();}catch(e){setConnection('offline','API indisponível');$('teamStatus').textContent='Não foi possível carregar a escala. '+(String(e.message||'').includes('Ação desconhecida')?'Atualize o código e a implantação do Apps Script para aceitar a ação publicRoster.':e.message);}
   state.timer=setInterval(()=>{if(!document.hidden)refresh(true);},120000);
 }
 
