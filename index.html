@@ -1,52 +1,63 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a1224">
-  <meta name="description" content="Consulta compartilhada de escala e postos — Equipe 9132 / Central GSP.">
-  <title>9132 / SHIFT — Central GSP</title>
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="config.js"></script>
-  <script defer src="app.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081d3b">
+<title>Escala Equipe 9132 | Segurança Patrimonial</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script defer src="config.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<div class="ambient"></div>
-<header class="topbar">
-  <div class="brand"><div class="brand-icon">9132</div><div><strong>9132<span class="slash">/</span>SHIFT</strong><small>CENTRAL DE VIGILÂNCIA GSP • ESCALA CONECTADA</small></div></div>
-  <div id="connection" class="connection"><span class="status-dot"></span><span id="connectionText">Aguardando conexão</span></div>
-</header>
-<main class="shell">
-<section id="loginView" class="login-view">
-  <div class="intro"><div class="eyebrow">EQUIPE 9132 • PORTAL COMPARTILHADO</div><h1>Sua escala.<br><em>Em um só lugar.</em></h1><p>Confira seus postos diretamente da planilha da Central GSP. As alterações aparecem para a equipe após a atualização dos dados.</p><div class="intro-pills"><span>☑ Postos do dia</span><span>☑ Dias 01–31</span><span>☑ Sábados HE</span></div></div>
-  <div class="login-panel" id="teamPanel">
-    <div class="login-badge">CONSULTA SEM LOGIN</div>
-    <h2>Escala da equipe</h2>
-    <p>Consulte a distribuição de postos publicada, sem precisar de matrícula ou senha.</p>
-    <label for="teamSearch">Buscar colaborador</label>
-    <input id="teamSearch" type="search" autocomplete="off" placeholder="Nome do colaborador">
-    <div id="teamStatus" class="subnote" role="status">Conectando à planilha... Se a lista estiver vazia, confira a publicação da API.</div>
-    <div id="teamList" class="team-list" aria-label="Colaboradores com escala publicada"></div>
-    <button id="teamRefresh" class="secondary full admin-access" type="button">↻ Atualizar escala</button>
-    <button id="adminEntry" class="secondary full admin-access" type="button">⚙ Área administrativa</button>
-    <div class="subnote">A administração é protegida por senha. A consulta aos postos publicados é livre.</div>
-  </div>
+<header class="legacy-hero"><div class="legacy-hero-inner">
+  <div class="legacy-brand"><div class="legacy-mark">9132</div><div><div class="legacy-eyebrow">SEGURANÇA PATRIMONIAL • CENTRAL GSP</div><h1>ESCALA EQUIPE 9132</h1><p>Escala de trabalho • distribuição de postos</p></div></div>
+  <div class="legacy-actions"><span id="syncIndicator" class="sync-pill">Conectando</span><button id="refreshGlobal" class="hero-btn" type="button">↻ Atualizar</button></div>
+</div></header>
+<main class="legacy-shell">
+<nav class="legacy-nav" aria-label="Seções da escala">
+  <button type="button" data-view="today" class="legacy-tab active">Ver hoje</button>
+  <button type="button" data-view="month" class="legacy-tab">Escala mensal</button>
+  <button type="button" data-view="saturdays" class="legacy-tab">Sábados HE</button>
+  <button type="button" data-view="legend" class="legacy-tab">Legenda</button>
+  <button type="button" id="adminEntry" class="legacy-tab admin-tab">⚙ Administração</button>
+</nav>
+<div class="legacy-notice" id="statusNotice" role="status">Conectando à planilha...</div>
+<section class="legacy-section active" id="viewToday">
+ <div class="section-heading"><div><h2>Ver hoje</h2><p>Distribuição de colaboradores e postos</p></div>
+  <div class="filter-strip"><button type="button" id="prevDay" class="filter-step">‹</button><label>Dia <input id="dayInput" type="number" min="1" max="31" value="1"></label><button type="button" id="nextDay" class="filter-step">›</button>
+  <label>Turno <select id="todayShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
+  <label>Pesquisar <input type="search" id="todaySearch" placeholder="Nome ou posto"></label></div></div>
+ <div class="stats-strip">
+  <div class="stat-card"><span>Colaboradores</span><strong id="countAll">—</strong><small>Na escala</small></div>
+  <div class="stat-card cyan"><span>1º turno</span><strong id="countFirst">—</strong><small>Colaboradores</small></div>
+  <div class="stat-card indigo"><span>2º turno</span><strong id="countSecond">—</strong><small>Colaboradores</small></div>
+  <div class="stat-card amber"><span>Referência</span><strong id="dayReference">D01</strong><small id="referenceMonth">Mês a confirmar</small></div>
+ </div>
+ <div class="legacy-panel"><div class="panel-header"><h3 id="todayTitle">Postos e colaboradores</h3><span class="panel-meta" id="todayCount">—</span></div>
+  <div class="table-scroll"><table class="legacy-table"><thead><tr><th>Colaborador</th><th>Turno</th><th>Posto / Local</th><th>Regime</th></tr></thead><tbody id="todayBody"><tr><td colspan="4" class="empty-row">Aguardando dados...</td></tr></tbody></table></div>
+ </div>
 </section>
-<section id="appView" class="app-view hidden">
-  <div class="app-top"><div><div class="eyebrow">PAINEL PESSOAL</div><h1 id="welcome">Minha escala</h1><div id="identity" class="muted"></div></div><div class="app-actions"><button class="secondary" id="refreshBtn">↻ Atualizar</button><button class="secondary" id="adminOpen">⚙ Administração</button><button class="secondary" id="logoutBtn">Ver equipe</button></div></div>
-  <div id="publicationWarning" class="warning"></div>
-  <div class="stats-grid">
-    <article class="hero-card"><div class="eyebrow">POSTO DE HOJE</div><h2 id="todayPost">—</h2><div id="todaySub" class="muted">Aguardando dados</div><div class="hero-foot" id="todayDate">—</div></article>
-    <article class="metric"><span>Turno</span><strong id="myShift">—</strong><small id="myReg">Equipe 9132</small></article>
-    <article class="metric"><span>Regime</span><strong id="myRegime">Não definido</strong><small>Conforme cadastro</small></article>
-    <article class="metric"><span>Última consulta</span><strong id="lastFetch">—</strong><small>Atualização automática a cada 2 minutos</small></article>
-  </div>
-  <div class="card calendar-card"><div class="card-head"><div><div class="eyebrow">DISTRIBUIÇÃO DE POSTOS</div><h2 id="monthTitle">Escala de referência</h2><p class="muted" id="monthSubtitle">Dias 01 a 31. Sem indicação automática de folgas.</p></div><div class="legend"><span><i class="dot teal"></i> Posto</span><span><i class="dot gold"></i> Sem designação</span></div></div><div class="calendar-week" id="weekHeaders"></div><div id="calendar" class="calendar-grid"></div></div>
-  <div class="bottom-panels"><div class="card"><div class="eyebrow">DETALHES DA DATA</div><h2 id="selectedTitle">Selecione um dia</h2><p id="selectedPost" class="selected-post">—</p><p id="selectedInfo" class="muted"></p></div><div class="card"><div class="eyebrow">INFORMAÇÕES IMPORTANTES</div><p class="muted">Esta escala mostra <strong>distribuição de postos</strong>. Sem regime e início de ciclo confirmados, não é possível determinar automaticamente folgas, férias ou dias efetivamente trabalhados.</p><p id="sourceNotice" class="muted">Os sábados de HE são lançados separadamente na planilha.</p></div></div>
-  <footer>9132 / SHIFT • DADOS CONSULTADOS DO GOOGLE SHEETS • CENTRAL DE VIGILÂNCIA GSP</footer>
+<section class="legacy-section" id="viewMonth">
+ <div class="section-heading"><div><h2>Escala mensal</h2><p>Distribuição por colaborador, dias 01 a 31</p></div><div class="filter-strip">
+  <label>Turno <select id="monthShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
+  <label>Pesquisar <input type="search" id="monthSearch" placeholder="Nome ou posto"></label></div></div>
+ <div class="legacy-panel"><div class="panel-header"><h3 id="monthTitle">Escala do mês</h3><span id="monthCount" class="panel-meta">—</span></div>
+  <div class="table-scroll"><table class="legacy-calendar" id="monthTable"><thead><tr><th>Colaborador</th></tr></thead><tbody><tr><td class="empty-row">Aguardando dados...</td></tr></tbody></table></div>
+  <div class="panel-footer">Deslize a tabela horizontalmente para visualizar todos os dias. A distribuição de postos não define automaticamente as folgas.</div></div>
 </section>
+<section class="legacy-section" id="viewSaturdays">
+ <div class="section-heading"><div><h2>Sábados — hora extra</h2><p>Designações publicadas para sábados</p></div><div class="filter-strip"><label>Pesquisar <input id="satSearch" type="search" placeholder="Nome ou posto"></label></div></div>
+ <div class="legacy-panel"><div class="panel-header"><h3>Relação de sábados</h3><span class="panel-meta" id="satCount">—</span></div><div class="table-scroll"><table class="legacy-table"><thead><tr><th>Data</th><th>Colaborador</th><th>Turno</th><th>Posto</th></tr></thead><tbody id="satBody"><tr><td colspan="4" class="empty-row">Nenhuma designação carregada.</td></tr></tbody></table></div></div>
+</section>
+<section class="legacy-section" id="viewLegend">
+ <div class="section-heading"><div><h2>Legenda</h2><p>Identificação dos registros da escala</p></div></div>
+ <div class="legacy-panel legend-panel"><div><i class="legend-mark regular"></i><strong>Posto designado</strong><p>Local previsto na distribuição.</p></div>
+  <div><i class="legend-mark blank"></i><strong>Não definido</strong><p>Posto ainda não informado.</p></div>
+  <div><i class="legend-mark saturday"></i><strong>Sábado HE</strong><p>Designação registrada separadamente.</p></div>
+  <div><i class="legend-mark preview"></i><strong>Em conferência</strong><p>Escala ainda não oficializada.</p></div></div>
+</section>
+<footer class="legacy-footer">SEGURANÇA PATRIMONIAL • EQUIPE 9132 • CENTRAL GSP</footer>
 </main>
 <div class="modal-wrap hidden" id="adminModal"><div class="modal"><div class="modal-top"><div><div class="eyebrow">ACESSO RESTRITO</div><h2>Painel de administração</h2></div><button id="closeAdmin" class="close" aria-label="Fechar">×</button></div>
   <div id="adminLogin"><p class="muted">Insira o PIN configurado nas propriedades do Apps Script. Ele não fica salvo neste site.</p><label for="adminPin">Senha administrativa</label><input id="adminPin" type="password" autocomplete="off" minlength="8"><button id="adminLoginBtn" class="primary full">Desbloquear administração</button></div>
