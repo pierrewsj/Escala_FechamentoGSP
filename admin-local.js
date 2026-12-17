@@ -60,7 +60,7 @@ wrap.innerHTML=`
    <div class="la-grid">
     <label>Nome completo<input type="text" id="laName" maxlength="100" placeholder="Nome do colaborador"></label>
     <label>Turno<select id="laShift"></select></label>
-    <label>Regime (opcional)<input id="laRegime" type="text" maxlength="60" placeholder="Ex.: 6x1"></label>
+    <label>Regime de escala<select id="laRegime" aria-label="Selecionar regime de escala"><option value="">Não definido</option><option value="6x1">6x1</option><option value="4x2">4x2</option><option value="4x1">4x1</option><option value="5x2">5x2</option><option value="5x1">5x1</option><option value="6x2">6x2</option><option value="3x1">3x1</option><option value="Personalizada">Personalizada</option></select></label>
    </div>
    <div class="la-stack"><button type="button" class="la-primary" id="laSaveStaff">Salvar colaborador</button><button type="button" id="laNewStaff">Adicionar novo</button><button type="button" class="la-danger" id="laRemoveStaff">Excluir selecionado</button></div>
  </div></section>
@@ -131,7 +131,13 @@ function refill(){
 }
 function displayPerson(){
  const p=data.people[editingIndex];if(!p)return;
- $('laName').value=p.name;$('laShift').value=p.shift;$('laRegime').value=p.regime||'';
+ $('laName').value=p.name;$('laShift').value=p.shift;
+ const regime=$('laRegime'),saved=String(p.regime||'').trim();
+ regime.querySelectorAll('[data-original-regime]').forEach(x=>x.remove());
+ if(saved&&![...regime.options].some(o=>o.value===saved)){
+   const opt=document.createElement('option');opt.value=saved;opt.textContent=saved+' (cadastrado anteriormente)';opt.dataset.originalRegime='true';regime.appendChild(opt);
+ }
+ regime.value=saved;
 }
 function displayPost(){
  try{$('laPostName').value=selected($('laPostPerson').value).days[safeDay($('laPostDay').value)-1]||'';
