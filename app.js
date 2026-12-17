@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const state={reg:'',teamCode:'',person:null,config:null,selectedDay:1,adminToken:'',adminPeople:[],adminPosts:[],publicPeople:[],publicConfig:null,preview:false,busy:false,timer:null};
+const state={reg:'',teamCode:'',person:null,config:null,selectedDay:1,adminToken:'',adminPeople:[],adminPosts:[],publicPeople:[],publicConfig:null,preview:false,snapshotLoaded:false,busy:false,timer:null};
 const WEEK=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const ZONE='America/Sao_Paulo';
 const api=()=>String(window.SHIFT_CONFIG?.API_URL||'').trim();
@@ -33,7 +33,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 // Em falhas de redirecionamento do ContentService, repete apenas consultas GET.
 // Ações de gravação (POST) nunca são reenviadas automaticamente.
 async function request(action,params={},timeout=18000){
-  const attempts=action==='status'?1:3;
+  const attempts=(action==='status'||action==='publicRoster')?1:3;
   let last;
   for(let i=0;i<attempts;i++){
     try{return await requestOnce(action,params,timeout);}
@@ -76,7 +76,7 @@ function headerMonth(){
 }
 function renderStatus(text,kind=''){
  $('syncIndicator').textContent=text;
- $('syncIndicator').className='sync-pill '+kind;
+ $('syncIndicator').className='connect-pill '+kind;
 }
 function setPublicData(people,config,preview){
  state.publicPeople=people.map(normalizePublicPerson).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
@@ -84,9 +84,9 @@ function setPublicData(people,config,preview){
  renderAll();
  renderStatus(preview?'Prévia em conferência':'Atualizado',preview?'preview':'online');
  $('statusNotice').textContent=preview
- ?'PRÉVIA NÃO OFICIAL • Mês, regimes e postos ainda sujeitos a conferência. Não utilizar como escala definitiva.'
+ ?(state.snapshotLoaded?'PRÉVIA SALVA (17/12/2026) • A programação está em conferência e pode estar desatualizada.':'PRÉVIA NÃO OFICIAL • Mês, regimes e postos ainda sujeitos a conferência. Não utilizar como escala definitiva.')
  :'Escala publicada • '+headerMonth();
- $('statusNotice').className='legacy-notice '+(preview?'notice-warning':'notice-success');
+ $('statusNotice').className='notice-banner '+(preview?'notice-warning':'notice-success');
 }
 function renderAll(){
  const all=state.publicPeople,day=activeDay();
@@ -95,18 +95,25 @@ function renderAll(){
  $('countSecond').textContent=all.filter(p=>p.shift==='2º Turno').length||'—';
  $('dayReference').textContent='D'+pad(day);
  $('referenceMonth').textContent=headerMonth();
- renderToday();renderMonth();renderSaturdays();
+ renderToday();renderMonth();renderSaturdays();renderLoads();
 }
+
+function postLocation(code){const d=window.SHIFT_PREVIEW_SNAPSHOT?.postMap?.[String(code||'').toUpperCase()];if(!d)return '';return [...new Set([d.local,d.sector].filter(Boolean).map(t=>String(t).replace(/Pensilina/gi,'Pencilina')))].join(' • ');}
 function renderToday(){
  const day=activeDay(),shift=$('todayShift').value,q=$('todaySearch').value.trim();
- const list=state.publicPeople.filter(p=>matches(p,shift,q,day));
- $('dayReference').textContent='D'+pad(day);
- $('todayTitle').textContent='Postos e colaboradores • Dia '+pad(day);
- $('todayCount').textContent=list.length+' registros';
- $('todayBody').innerHTML=list.length?list.map(p=>{
+ const lst=state.publicPeople.filter(p=>matches(p,shift,q,day)).sort((a,b)=>{
+   const missing=p=>!pDay(p,day)||pDay(p,day)==='A DEFINIR';
+   return Number(missing(b))-Number(missing(a))||a.name.localeCompare(b.name,'pt-BR');
+ });
+ $('dayReference').textContent='D'+pad(day);$('todayTitle').textContent='Escala do dia '+pad(day);
+ $('daySubtitle').textContent=shift==='all'?'Todos os turnos':shift;
+ $('todayCount').textContent=lst.length+' colaboradores';
+ $('todayBody').innerHTML=lst.length?lst.map(p=>{
   const post=pDay(p,day),missing=!post||post==='A DEFINIR';
-  return '<tr><td class="staff-name">'+esc(p.name)+'</td><td><span class="shift-pill '+(p.shift.includes('1º')?'shift-one':'shift-two')+'">'+esc(p.shift)+'</span></td><td><span class="post-pill '+(missing?'post-missing':'')+'">'+esc(missing?'Não definido':post)+'</span></td><td>'+esc(p.regime||'A confirmar')+'</td></tr>';
- }).join(''):'<tr><td colspan="4" class="empty-row">'+(state.publicPeople.length?'Nenhum registro com estes filtros.':'Nenhuma escala carregada.')+'</td></tr>';
+  const name=(p.name||'').trim().split(/\s+/)[0].toUpperCase();
+  const detail=missing?'Posto ainda não confirmado':postLocation(post)||'Distribuição de postos';
+  return '<article class="staff-card'+(missing?' missing':'')+'"><div class="staff-name" title="'+esc(p.name)+'">'+esc(name)+'</div><div class="staff-code">'+esc(missing?'—':post)+'</div><div class="staff-sub">'+esc(p.shift+(p.regime?' • '+p.regime:''))+'</div><div class="staff-location">'+esc(detail)+'</div></article>';
+ }).join(''):'<div class="empty-state">'+(state.publicPeople.length?'Nenhum colaborador encontrado.':'Carregando a escala...')+'</div>';
 }
 function renderMonth(){
  const q=$('monthSearch').value.trim(),shift=$('monthShift').value,m=state.publicConfig?.month||'';
@@ -133,24 +140,35 @@ function renderSaturdays(){
  $('satCount').textContent=rows.length+' registros';
  $('satBody').innerHTML=rows.length?rows.map(r=>'<tr><td>'+esc(r.date.split('-').reverse().join('/'))+'</td><td class="staff-name">'+esc(r.name)+'</td><td>'+esc(r.shift)+'</td><td><span class="post-pill">'+esc(r.post)+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty-row">Nenhum sábado HE publicado.</td></tr>';
 }
+
+function renderLoads(){
+ const day=activeDay(),shift=$('todayShift').value;const map={};
+ for(const p of state.publicPeople.filter(p=>matches(p,shift,'',day))){const post=pDay(p,day);if(post&&post!=='A DEFINIR')map[post]=(map[post]||0)+1;}
+ const rows=Object.entries(map).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt-BR'));
+ $('loadsCount').textContent=rows.length+' postos';
+ $('loadsBody').innerHTML=rows.length?rows.map(([post,n])=>'<div class="legend-item"><strong>'+esc(post)+' <span style="float:right;color:#4decc7">'+n+'</span></strong><p>'+esc(postLocation(post)||'Posto na distribuição')+'</p></div>').join(''):'<div class="empty-state">Nenhum posto disponível.</div>';
+}
 function showSection(name){
  for(const el of document.querySelectorAll('.legacy-section'))el.classList.toggle('active',el.id==='view'+name[0].toUpperCase()+name.slice(1));
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===name));
 }
 async function loadPublicRoster(){
- const res=await request('publicRoster');
+ const res=await request('publicRoster',{},11000);
  if(!res?.ok)throw new Error(res?.error||'Não foi possível carregar a escala.');
- setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
+ state.snapshotLoaded=false;setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
 }
 async function refresh(silent=false){
- try{renderStatus('Consultando...');if(state.adminToken){await loadAdmin()}else{await loadPublicRoster()}
+ try{
+  renderStatus('Consultando...');
+  if(state.adminToken)await loadAdmin();else await loadPublicRoster();
   if(!silent)info('Escala atualizada.');
- }catch(e){renderStatus('Indisponível','offline');
+ }catch(e){
+  renderStatus(state.snapshotLoaded?'Prévia da escala':'Sem conexão',state.snapshotLoaded?'preview':'offline');
   const detail=String(e.message||'');
-  $('statusNotice').textContent=detail.includes('Ação desconhecida')
-   ?'A consulta livre ainda não foi habilitada no Apps Script. Atualize a implantação para a versão com publicRoster.'
-   :'Não foi possível carregar os dados da planilha: '+detail;
-  $('statusNotice').className='legacy-notice notice-error';
+  $('statusNotice').textContent=state.snapshotLoaded
+  ?'PRÉVIA SALVA • Dados copiados em 17/12/2026. A sincronização automática não está disponível; confirme a escala antes de utilizá-la.'
+  :(detail.includes('Ação desconhecida')?'Atualize o Apps Script para habilitar a consulta sem login.':'Falha ao consultar a planilha: '+detail);
+  $('statusNotice').className='notice-banner '+(state.snapshotLoaded?'notice-warning':'notice-error');
   renderAll();
   if(!silent)info('Falha na atualização.');
  }
@@ -183,7 +201,7 @@ function bind(){
  $('prevDay').addEventListener('click',()=>{let n=activeDay();$('dayInput').value=n>1?n-1:31;renderAll()});
  $('nextDay').addEventListener('click',()=>{$('dayInput').value=activeDay()<31?activeDay()+1:1;renderAll()});
  $('dayInput').addEventListener('change',()=>{$('dayInput').value=activeDay();renderAll()});
- $('todayShift').addEventListener('change',renderToday);
+ $('todayShift').addEventListener('change',()=>{$('monthShift').value=$('todayShift').value;renderAll();});
  $('todaySearch').addEventListener('input',renderToday);
  $('monthShift').addEventListener('change',renderMonth);
  $('monthSearch').addEventListener('input',renderMonth);
@@ -208,13 +226,14 @@ function bind(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
 }
 async function start(){
- bind();
- $('dayInput').value=Number(todayISO().slice(-2));
- renderAll();
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
- if(!api()){$('statusNotice').textContent='Conexão com a planilha ainda não configurada.';renderStatus('Sem conexão','offline');return}
+ bind();$('dayInput').value=Number(todayISO().slice(-2));
+ if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(reg=>reg.unregister())).catch(()=>{});
+ const snap=window.SHIFT_PREVIEW_SNAPSHOT;
+ if(snap?.people?.length){state.snapshotLoaded=true;setPublicData(snap.people,snap.config||{},true);renderStatus('Prévia da escala','preview');}
+ else renderAll();
+ if(!api()){renderStatus('Prévia da escala','preview');return}
  await refresh(true);
- state.timer=setInterval(()=>{if(!document.hidden)refresh(true)},120000);
+ state.timer=setInterval(()=>{if(!document.hidden)refresh(true);},120000);
 }
 
 start();
