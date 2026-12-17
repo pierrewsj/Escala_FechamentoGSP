@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const state={reg:'',teamCode:'',person:null,config:null,selectedDay:1,adminToken:'',adminPeople:[],adminPosts:[],busy:false,timer:null};
+const state={reg:'',teamCode:'',person:null,config:null,selectedDay:1,adminToken:'',adminPeople:[],adminPosts:[],publicPeople:[],publicConfig:null,preview:false,busy:false,timer:null};
 const WEEK=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const ZONE='America/Sao_Paulo';
 const api=()=>String(window.SHIFT_CONFIG?.API_URL||'').trim();
@@ -58,20 +58,65 @@ async function submitAdmin(action,payload={}){
   throw new Error('Não foi possível confirmar a gravação. Confira a planilha antes de tentar novamente.');
 }
 function withButton(el,fn){el.addEventListener('click',async ev=>{ev.preventDefault();if(state.busy)return;state.busy=true;el.disabled=true;feedback('adminMessage','');try{await fn();}catch(e){feedback('adminMessage',e.message);}finally{state.busy=false;el.disabled=false;}});}
-async function enter(reg,code,quiet=false){
-  setConnection('','Consultando planilha…');
-  const res=await request('person',{reg,code});
-  if(!res?.ok)throw new Error(res?.error||'Não foi possível localizar o registro.');
-  state.reg=reg;state.teamCode=code;state.person=res.person;state.config=res.config;
-  sessionStorage.setItem('shift9132_session',JSON.stringify({reg,code}));
-  $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
-  const now=todayISO(),m=state.config?.month||'';
-  state.selectedDay=validMonth(m)&&now.slice(0,7)===m?+now.slice(-2):Math.min(state.selectedDay,numDays(m));
-  render();setConnection('online',state.config?.published?'Dados publicados':'Prévia conectada');
-  if(!quiet)info('Escala consultada no Google Sheets.');
+
+function normalizePublicPerson(p) {
+  return {name:String(p.name||''),shift:String(p.shift||''),reg:p.reg||'',regime:p.regime||'',days:Array.isArray(p.days)?p.days:[],saturdays:p.saturdays||{}};
 }
-async function refresh(silent=false){if(!state.reg||!state.teamCode)return;try{await enter(state.reg,state.teamCode,true);if(!silent)info('Dados atualizados.');}catch(e){setConnection('offline','Conexão indisponível');if(!silent)info('Erro de atualização: '+e.message);}}
-function logout(){state.reg='';state.teamCode='';state.person=null;state.config=null;state.adminToken='';state.adminPeople=[];sessionStorage.removeItem('shift9132_session');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('regInput').value='';$('teamCode').value='';$('adminModal').classList.add('hidden');setConnection('','Aguardando acesso');}
+function renderTeamList() {
+  const q=String($('teamSearch').value||'').trim().toLocaleLowerCase('pt-BR');
+  const list=state.publicPeople.map((p,i)=>({...p,index:i})).filter(p=>(p.name+' '+p.shift).toLocaleLowerCase('pt-BR').includes(q));
+  $('teamList').innerHTML=list.length?list.map(p=>'<button type="button" class="team-person" data-person="'+p.index+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.shift)+'</span></button>').join(''):'<p class="muted">Nenhum colaborador disponível.</p>';
+}
+function setPublicData(people,config,preview=false) {
+  state.publicPeople=people.map(normalizePublicPerson).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  state.publicConfig=config||{};
+  state.preview=preview;
+  const n=state.publicPeople.length;
+  $('teamStatus').textContent=preview?'Prévia administrativa • não publicada.':n?n+' colaboradores disponíveis • '+(state.publicConfig.month||'mês ainda não informado'):'Escala ainda não publicada. Volte após a validação administrativa.';
+  renderTeamList();
+}
+async function loadPublicRoster() {
+  const res=await request('publicRoster');
+  if(!res?.ok)throw new Error(res?.error||'Falha ao carregar escala pública.');
+  setPublicData(res.people||[],res.config||{},false);
+  setConnection('online',res.config?.published?'Escala publicada':'Aguardando publicação');
+}
+function showPerson(person) {
+  state.person=person;
+  state.config=state.publicConfig||{};
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  const today=todayISO(),m=state.config?.month||'';
+  state.selectedDay=validMonth(m)&&today.slice(0,7)===m?+today.slice(-2):1;
+  render();
+  setConnection('online',state.preview?'Prévia administrativa':'Consulta disponível');
+}
+async function refresh(silent=false) {
+  const was=state.person?state.person.name+'|'+state.person.shift:'';
+  try {
+    if(state.adminToken) await loadAdmin();
+    else await loadPublicRoster();
+    if(was) {
+      const p=state.publicPeople.find(p=>p.name+'|'+p.shift===was);
+      if(p)showPerson(p);
+      else viewTeam();
+    }
+    if(!silent)info('Escala atualizada.');
+  } catch(e) {
+    setConnection('offline','Conexão indisponível');
+    $('teamStatus').textContent='Não foi possível consultar a escala: '+e.message;
+    if(!silent)info('Falha de atualização: '+e.message);
+  }
+}
+function viewTeam() {
+  state.person=null;
+  state.config=state.publicConfig;
+  $('loginView').classList.remove('hidden');
+  $('appView').classList.add('hidden');
+  $('adminModal').classList.add('hidden');
+  renderTeamList();
+}
+function logout(){viewTeam();}
 function effectivePost(day){
   const p=state.person,c=state.config||{},m=c.month;
   if(!p)return {label:'—',note:''};
@@ -87,7 +132,7 @@ function render(){const p=state.person,c=state.config||{};if(!p)return;
   $('welcome').textContent='Olá, '+p.name.split(' ')[0]+'!';
   $('identity').textContent=p.name+' • Registro '+p.reg;
   $('myShift').textContent=p.shift;
-  $('myReg').textContent='Registro '+p.reg;
+  $('myReg').textContent='Equipe 9132';
   $('myRegime').textContent=p.regime||'A confirmar';
   $('lastFetch').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:ZONE});
   $('publicationWarning').className='warning '+(c.published?'published':'');
@@ -115,7 +160,7 @@ function renderCalendar(){const month=state.config?.month||'',hasMonth=validMont
 function renderSelected(){const day=state.selectedDay,m=state.config?.month||'',v=effectivePost(day);$('selectedTitle').textContent='Dia '+pad(day)+(validMonth(m)?'/'+m.split('-')[1]+'/'+m.split('-')[0]:'');$('selectedPost').textContent=v.label;$('selectedInfo').textContent=v.note;}
 function openAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
 async function loginAdmin(){const pin=$('adminPin').value.trim();if(pin.length<8)throw new Error('Digite a senha administrativa (mínimo de 8 caracteres).');const res=await submitAdmin('auth',{pin});$('adminPin').value='';state.adminToken=res.token;$('adminLogin').classList.add('hidden');$('adminTools').classList.remove('hidden');await loadAdmin();info('Acesso administrativo autorizado.');}
-async function loadAdmin(){const r=await request('adminRoster',{token:state.adminToken});if(!r.ok)throw new Error(r.error||'Falha ao carregar cadastro.');state.adminPeople=r.people||[];state.config=r.config;state.adminPosts=r.posts||[];
+async function loadAdmin(){const r=await request('adminRoster',{token:state.adminToken});if(!r.ok)throw new Error(r.error||'Falha ao carregar cadastro.');state.adminPeople=r.people||[];state.config=r.config;state.adminPosts=r.posts||[];setPublicData(r.people||[],r.config||{},true);
   $('monthInput').value=validMonth(r.config?.month)?r.config.month:'';$('confirmPosts').checked=!!r.config?.confirmedPosts;
   $('pubStatus').textContent=r.config?.published?'Postos publicados para '+monthLabel(r.config.month):'Prévia não publicada';
   $('publishBtn').disabled=!!r.config?.published;$('unpublishBtn').disabled=!r.config?.published;
@@ -136,11 +181,14 @@ function changeShiftOptions(){const group=state.adminPeople.filter(p=>p.shift===
 }
 async function saveThenReload(action,payload,description){await submitAdmin(action,payload);await loadAdmin();await refresh(true);feedback('adminMessage',description,true);info(description);}
 function bind(){
-  $('loginForm').addEventListener('submit',async ev=>{ev.preventDefault();const btn=$('loginBtn');btn.disabled=true;feedback('loginError','');try{await enter($('regInput').value.trim(),$('teamCode').value.trim());}catch(e){feedback('loginError',e.message);setConnection('offline','Falha no acesso');}finally{btn.disabled=false;}});
+  $('teamSearch').addEventListener('input',renderTeamList);
+  $('teamList').addEventListener('click',ev=>{const btn=ev.target.closest('[data-person]');if(!btn)return;const p=state.publicPeople[Number(btn.dataset.person)];if(p)showPerson(p);});
+  $('teamRefresh').addEventListener('click',()=>refresh());
   $('refreshBtn').addEventListener('click',()=>refresh());$('logoutBtn').addEventListener('click',logout);
   $('calendar').addEventListener('click',ev=>{const el=ev.target.closest('[data-day]');if(!el)return;state.selectedDay=Number(el.dataset.day);renderCalendar();renderSelected();});
   $('adminOpen').addEventListener('click',openAdmin);$('adminEntry').addEventListener('click',openAdmin);$('closeAdmin').addEventListener('click',()=>$('adminModal').classList.add('hidden'));
-  $('adminLogout').addEventListener('click',()=>{state.adminToken='';state.adminPeople=[];state.adminPosts=[];$('adminLogin').classList.remove('hidden');$('adminTools').classList.add('hidden');$('adminPin').value='';feedback('adminMessage','Sessão administrativa encerrada.',true);});
+  $('adminLogout').addEventListener('click',async()=>{state.adminToken='';state.adminPeople=[];state.adminPosts=[];$('adminLogin').classList.remove('hidden');$('adminTools').classList.add('hidden');$('adminPin').value='';feedback('adminMessage','Sessão administrativa encerrada.',true);viewTeam();await refresh(true);});
+  $('adminPreview').addEventListener('click',viewTeam);
   $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden');});
   $('swapTurn').addEventListener('change',changeShiftOptions);
   withButton($('adminLoginBtn'),loginAdmin);
@@ -151,15 +199,15 @@ function bind(){
   withButton($('unpublishBtn'),async()=>{if(!confirm('Retirar a publicação dos postos?'))return;await saveThenReload('unpublish',{},'Publicação retirada; escala voltou à prévia.');});
   withButton($('satSave'),async()=>{const date=$('satDate').value,reg=$('satPerson').value,post=$('satPost').value,status=$('satStatus').value;if(!date||!reg||!post)throw new Error('Preencha data, colaborador e posto.');if(new Date(date+'T12:00:00Z').getUTCDay()!==6)throw new Error('Escolha um sábado.');if(!confirm('Salvar sábado '+date+' para o colaborador selecionado?'))return;await saveThenReload('saturday',{date,reg,post,status},'Sábado salvo na planilha.');});
   withButton($('adminRefresh'),async()=>{await loadAdmin();feedback('adminMessage','Dados administrativos atualizados.',true);});
-  window.addEventListener('online',()=>{if(state.person)refresh(true);});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.person)refresh(true);});
+  window.addEventListener('online',()=>refresh(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
 }
 async function start(){bind();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  if(!api()){setConnection('offline','Configuração pendente');feedback('loginError','Antes de usar, configure o URL do Apps Script no arquivo assets/config.js.');return;}
-  try{const h=await request('health');if(h?.ok)setConnection(h.configured?'online':'offline',h.configured?'API disponível':'Códigos ainda não configurados');else setConnection('offline','API indisponível');}catch{setConnection('offline','API indisponível');}
-  try{const saved=JSON.parse(sessionStorage.getItem('shift9132_session')||'null');if(saved?.reg&&saved?.code){$('regInput').value=saved.reg;$('teamCode').value=saved.code;await enter(saved.reg,saved.code,true);}}catch{sessionStorage.removeItem('shift9132_session');}
-  state.timer=setInterval(()=>{if(state.person&&!document.hidden)refresh(true);},120000);
+  if(!api()){setConnection('offline','Configuração pendente');$('teamStatus').textContent='Falta configurar a URL da API.';return;}
+  try{await loadPublicRoster();}catch(e){setConnection('offline','API indisponível');$('teamStatus').textContent='Não foi possível carregar a escala: '+e.message;}
+  state.timer=setInterval(()=>{if(!document.hidden)refresh(true);},120000);
 }
+
 start();
 })();
