@@ -221,7 +221,9 @@ async function refresh(silent=false){
   if(!silent)info('Falha na atualização.');
  }
 }
-function openAdmin(){if(window.SHIFT9132LocalAdmin?.open){window.SHIFT9132LocalAdmin.open();return;}feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
+function openCloudAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
+window.SHIFT9132OpenCloudAdmin=openCloudAdmin;
+function openAdmin(){if(window.SHIFT9132LocalAdmin?.open){window.SHIFT9132LocalAdmin.open();return;}openCloudAdmin();}
 async function loginAdmin(){
  const pin=$('adminPin').value.trim();
  if(pin.length<8)throw new Error('Informe a senha administrativa cadastrada nas propriedades do script (mínimo de 8 caracteres).');
