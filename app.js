@@ -11,7 +11,7 @@ const monthLabel=m=>{if(!/^\d{4}-\d{2}$/.test(m||''))return 'Escala de referênc
 const validMonth=m=>/^20\d{2}-(0[1-9]|1[0-2])$/.test(m||'');
 const numDays=m=>validMonth(m)?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
 const info=message=>{const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(info.t);info.t=setTimeout(()=>t.classList.remove('show'),4300);};
-const setConnection=(kind,txt)=>{$('connection').className='connection '+kind;$('connectionText').textContent=txt;};
+const setConnection=(kind,txt)=>renderStatus(txt,kind);
 const feedback=(id,message,good=false)=>{const el=$(id);el.textContent=message;el.className='feedback '+(good?'good':'');};
 function checkConfig(){const url=api();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(?:\?.*)?$/.test(url)){throw new Error('Falta configurar assets/config.js com o URL /exec do Apps Script.');}return url;}
 // Leitura JSONP: GET somente para consultar informações, nunca altera dados.
