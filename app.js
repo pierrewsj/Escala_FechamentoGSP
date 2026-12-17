@@ -59,105 +59,102 @@ async function submitAdmin(action,payload={}){
 }
 function withButton(el,fn){el.addEventListener('click',async ev=>{ev.preventDefault();if(state.busy)return;state.busy=true;el.disabled=true;feedback('adminMessage','');try{await fn();}catch(e){feedback('adminMessage',e.message);}finally{state.busy=false;el.disabled=false;}});}
 
-function normalizePublicPerson(p) {
-  return {name:String(p.name||''),shift:String(p.shift||''),reg:p.reg||'',regime:p.regime||'',days:Array.isArray(p.days)?p.days:[],saturdays:p.saturdays||{}};
+
+function normalizePublicPerson(p){
+ return {name:String(p.name||''),shift:String(p.shift||''),reg:String(p.reg||''),regime:String(p.regime||''),days:Array.isArray(p.days)?p.days:[],saturdays:p.saturdays||{}};
 }
-function renderTeamList() {
-  const q=String($('teamSearch').value||'').trim().toLocaleLowerCase('pt-BR');
-  const list=state.publicPeople.map((p,i)=>({...p,index:i})).filter(p=>(p.name+' '+p.shift).toLocaleLowerCase('pt-BR').includes(q));
-  $('teamList').innerHTML=list.length?list.map(p=>'<button type="button" class="team-person" data-person="'+p.index+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.shift)+'</span></button>').join(''):'<p class="muted">Nenhum colaborador disponível.</p>';
+function matches(p,shift,q,day){
+ const pass=shift==='all'||p.shift===shift;
+ const v=(p.name+' '+p.shift+' '+(day?String(p.days[day-1]||''):' '+p.days.join(' '))).toLocaleLowerCase('pt-BR');
+ return pass&&v.includes(q.toLocaleLowerCase('pt-BR'));
 }
-function setPublicData(people,config,preview=false) {
-  state.publicPeople=people.map(normalizePublicPerson).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-  state.publicConfig=config||{};
-  state.preview=preview;
-  const n=state.publicPeople.length;
-  $('teamStatus').textContent=preview?(n?'PRÉVIA NÃO OFICIAL • '+n+' colaboradores • mês '+(state.publicConfig.month||'a confirmar'):'Escala em conferência • carregamento ainda não concluído'):(n?n+' colaboradores disponíveis • '+(state.publicConfig.month||'mês ainda não informado'):'Escala ainda não publicada.');
-  renderTeamList();
+const activeDay=()=>Math.min(31,Math.max(1,Number($('dayInput').value)||1));
+const pDay=(p,d)=>String(p.days?.[d-1]||'').trim();
+function headerMonth(){
+ const m=state.publicConfig?.month||'';
+ return validMonth(m)?monthLabel(m):'Mês a confirmar';
 }
-async function loadPublicRoster() {
-  const res=await request('publicRoster');
-  if(!res?.ok)throw new Error(res?.error||'Falha ao carregar escala pública.');
-  setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
-  setConnection('online',res.config?.published?'Escala publicada':'Prévia de escala');
+function renderStatus(text,kind=''){
+ $('syncIndicator').textContent=text;
+ $('syncIndicator').className='sync-pill '+kind;
 }
-function showPerson(person) {
-  state.person=person;
-  state.config=state.publicConfig||{};
-  $('loginView').classList.add('hidden');
-  $('appView').classList.remove('hidden');
-  const today=todayISO(),m=state.config?.month||'';
-  state.selectedDay=validMonth(m)&&today.slice(0,7)===m?+today.slice(-2):1;
-  render();
-  setConnection('online',state.preview?'Prévia em conferência':'Consulta disponível');
+function setPublicData(people,config,preview){
+ state.publicPeople=people.map(normalizePublicPerson).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ state.publicConfig=config||{};state.preview=!!preview;
+ renderAll();
+ renderStatus(preview?'Prévia em conferência':'Atualizado',preview?'preview':'online');
+ $('statusNotice').textContent=preview
+ ?'PRÉVIA NÃO OFICIAL • Mês, regimes e postos ainda sujeitos a conferência. Não utilizar como escala definitiva.'
+ :'Escala publicada • '+headerMonth();
+ $('statusNotice').className='legacy-notice '+(preview?'notice-warning':'notice-success');
 }
-async function refresh(silent=false) {
-  const was=state.person?state.person.name+'|'+state.person.shift:'';
-  try {
-    if(state.adminToken) await loadAdmin();
-    else await loadPublicRoster();
-    if(was) {
-      const p=state.publicPeople.find(p=>p.name+'|'+p.shift===was);
-      if(p)showPerson(p);
-      else viewTeam();
-    }
-    if(!silent)info('Escala atualizada.');
-  } catch(e) {
-    setConnection('offline','Conexão indisponível');
-    $('teamStatus').textContent='Não foi possível consultar a escala: '+e.message;
-    if(!silent)info('Falha de atualização: '+e.message);
+function renderAll(){
+ const all=state.publicPeople,day=activeDay();
+ $('countAll').textContent=all.length||'—';
+ $('countFirst').textContent=all.filter(p=>p.shift==='1º Turno').length||'—';
+ $('countSecond').textContent=all.filter(p=>p.shift==='2º Turno').length||'—';
+ $('dayReference').textContent='D'+pad(day);
+ $('referenceMonth').textContent=headerMonth();
+ renderToday();renderMonth();renderSaturdays();
+}
+function renderToday(){
+ const day=activeDay(),shift=$('todayShift').value,q=$('todaySearch').value.trim();
+ const list=state.publicPeople.filter(p=>matches(p,shift,q,day));
+ $('dayReference').textContent='D'+pad(day);
+ $('todayTitle').textContent='Postos e colaboradores • Dia '+pad(day);
+ $('todayCount').textContent=list.length+' registros';
+ $('todayBody').innerHTML=list.length?list.map(p=>{
+  const post=pDay(p,day),missing=!post||post==='A DEFINIR';
+  return '<tr><td class="staff-name">'+esc(p.name)+'</td><td><span class="shift-pill '+(p.shift.includes('1º')?'shift-one':'shift-two')+'">'+esc(p.shift)+'</span></td><td><span class="post-pill '+(missing?'post-missing':'')+'">'+esc(missing?'Não definido':post)+'</span></td><td>'+esc(p.regime||'A confirmar')+'</td></tr>';
+ }).join(''):'<tr><td colspan="4" class="empty-row">'+(state.publicPeople.length?'Nenhum registro com estes filtros.':'Nenhuma escala carregada.')+'</td></tr>';
+}
+function renderMonth(){
+ const q=$('monthSearch').value.trim(),shift=$('monthShift').value,m=state.publicConfig?.month||'';
+ const size=validMonth(m)?numDays(m):31;
+ const list=state.publicPeople.filter(p=>matches(p,shift,q,0));
+ $('monthTitle').textContent=validMonth(m)?'Escala • '+monthLabel(m):'Distribuição D01–D31 • mês não definido';
+ $('monthCount').textContent=list.length+' colaboradores';
+ const days=Array.from({length:size},(_,i)=>i+1);
+ const header='<thead><tr><th class="first-column">Colaborador</th><th>Turno</th>'+days.map(d=>'<th class="'+(d===activeDay()?'today-col':'')+'">D'+pad(d)+'</th>').join('')+'</tr></thead>';
+ const body=list.length?list.map(p=>'<tr><td class="first-column staff-name">'+esc(p.name)+'</td><td>'+esc(p.shift.replace(' Turno',''))+'</td>'+days.map(d=>{const post=pDay(p,d),missing=!post||post==='A DEFINIR';return '<td class="day-cell '+(missing?'missing-cell':'')+'" data-open-day="'+d+'" title="'+esc(p.name+' • Dia '+d+' • '+(post||'Sem posto'))+'">'+esc(missing?'—':post)+'</td>'}).join('')+'</tr>').join(''):'<tr><td class="empty-row" colspan="'+(size+2)+'">Nenhuma escala carregada.</td></tr>';
+ $('monthTable').innerHTML=header+'<tbody>'+body+'</tbody>';
+}
+function renderSaturdays(){
+ const q=$('satSearch').value.trim().toLocaleLowerCase('pt-BR'),rows=[];
+ for(const p of state.publicPeople){
+  for(const [date,v] of Object.entries(p.saturdays||{})){
+   if(v&&v.status==='PUBLICADA'){
+    const row={date,name:p.name,shift:p.shift,post:v.post||''};
+    if((row.date+' '+row.name+' '+row.shift+' '+row.post).toLocaleLowerCase('pt-BR').includes(q))rows.push(row);
+   }
   }
+ }
+ rows.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name,'pt-BR'));
+ $('satCount').textContent=rows.length+' registros';
+ $('satBody').innerHTML=rows.length?rows.map(r=>'<tr><td>'+esc(r.date.split('-').reverse().join('/'))+'</td><td class="staff-name">'+esc(r.name)+'</td><td>'+esc(r.shift)+'</td><td><span class="post-pill">'+esc(r.post)+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty-row">Nenhum sábado HE publicado.</td></tr>';
 }
-function viewTeam() {
-  state.person=null;
-  state.config=state.publicConfig;
-  $('loginView').classList.remove('hidden');
-  $('appView').classList.add('hidden');
-  $('adminModal').classList.add('hidden');
-  renderTeamList();
+function showSection(name){
+ for(const el of document.querySelectorAll('.legacy-section'))el.classList.toggle('active',el.id==='view'+name[0].toUpperCase()+name.slice(1));
+ document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===name));
 }
-function logout(){viewTeam();}
-function effectivePost(day){
-  const p=state.person,c=state.config||{},m=c.month;
-  if(!p)return {label:'—',note:''};
-  if(validMonth(m)&&day>numDays(m))return{label:'Sem data',note:'O mês escolhido não tem esse dia.'};
-  const date=validMonth(m)?m+'-'+pad(day):'';
-  if(date){const saturday=new Date(+date.slice(0,4),+date.slice(5,7)-1,day,12).getDay()===6;
-    if(saturday){const v=p.saturdays?.[date];return v?{label:v.post||'Sem posto',note:'Sábado HE • designação publicada',special:true}:{label:'Sem HE publicada',note:'Sábado: designação manual pela administração',special:true};}}
-  const post=String(p.days?.[day-1]||'');
-  if(!post||post==='A DEFINIR')return{label:'Não definido',note:'Posto não informado',special:true};
-  return{label:post,note:c.published?'Distribuição publicada':'Prévia de distribuição'};
+async function loadPublicRoster(){
+ const res=await request('publicRoster');
+ if(!res?.ok)throw new Error(res?.error||'Não foi possível carregar a escala.');
+ setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
 }
-function render(){const p=state.person,c=state.config||{};if(!p)return;
-  $('welcome').textContent='Olá, '+p.name.split(' ')[0]+'!';
-  $('identity').textContent=p.name+' • Registro '+p.reg;
-  $('myShift').textContent=p.shift;
-  $('myReg').textContent='Equipe 9132';
-  $('myRegime').textContent=p.regime||'A confirmar';
-  $('lastFetch').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:ZONE});
-  $('publicationWarning').className='warning '+(c.published?'published':'');
-  $('publicationWarning').textContent=c.published?'POSTOS PUBLICADOS • '+monthLabel(c.month)+'. A consulta mostra designações de postos, não confirmação de folga ou presença.':'EM CONFERÊNCIA • '+(validMonth(c.month)?'mês '+monthLabel(c.month):'mês de referência ainda não informado')+'. Os postos são uma proposta e não devem ser considerados escala oficial.';
-  const month=c.month||'';$('monthTitle').textContent=monthLabel(month);
-  $('monthSubtitle').textContent=validMonth(month)?'Dias do mês selecionado • sábados HE por publicação manual.':'Sequência D01–D31 sem mês/ano confirmado.';
-  const today=todayISO();
-  if(validMonth(month)&&today.slice(0,7)===month){
-    const v=effectivePost(+today.slice(-2));$('todayPost').textContent=v.label;$('todaySub').textContent=v.note;$('todayDate').textContent='HOJE • '+today.split('-').reverse().join('/');
-  }else{
-    $('todayPost').textContent='Sem referência';$('todaySub').textContent='O mês da escala não corresponde ao mês atual ou não foi definido.';$('todayDate').textContent='CONSULTE A SEQUÊNCIA ABAIXO';
-  }
-  renderCalendar();renderSelected();
+async function refresh(silent=false){
+ try{renderStatus('Consultando...');if(state.adminToken){await loadAdmin()}else{await loadPublicRoster()}
+  if(!silent)info('Escala atualizada.');
+ }catch(e){renderStatus('Indisponível','offline');
+  const detail=String(e.message||'');
+  $('statusNotice').textContent=detail.includes('Ação desconhecida')
+   ?'A consulta livre ainda não foi habilitada no Apps Script. Atualize a implantação para a versão com publicRoster.'
+   :'Não foi possível carregar os dados da planilha: '+detail;
+  $('statusNotice').className='legacy-notice notice-error';
+  renderAll();
+  if(!silent)info('Falha na atualização.');
+ }
 }
-function renderCalendar(){const month=state.config?.month||'',hasMonth=validMonth(month),count=numDays(month),today=todayISO();
-  $('weekHeaders').classList.toggle('hidden',!hasMonth);
-  $('weekHeaders').innerHTML=WEEK.map(d=>'<span>'+d+'</span>').join('');
-  let html='';if(hasMonth){const d=new Date(+month.slice(0,4),+month.slice(5,7)-1,1,12).getDay();const padLeft=(d+6)%7;html+=Array(padLeft).fill('<span class="cal blank" aria-hidden="true"></span>').join('');}
-  for(let day=1;day<=count;day++){
-    const v=effectivePost(day),cur=hasMonth&&today===month+'-'+pad(day);
-    html+='<button type="button" class="cal '+(v.special?'missing ':'')+(cur?'today ':'')+(state.selectedDay===day?'selected':'')+'" data-day="'+day+'" aria-label="Dia '+day+': '+esc(v.label)+'"><span class="date">'+pad(day)+'</span><span class="post">'+esc(v.label)+'</span></button>';
-  }
-  $('calendar').innerHTML=html;
-}
-function renderSelected(){const day=state.selectedDay,m=state.config?.month||'',v=effectivePost(day);$('selectedTitle').textContent='Dia '+pad(day)+(validMonth(m)?'/'+m.split('-')[1]+'/'+m.split('-')[0]:'');$('selectedPost').textContent=v.label;$('selectedInfo').textContent=v.note;}
 function openAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
 async function loginAdmin(){const pin=$('adminPin').value.trim();if(pin.length<8)throw new Error('Digite a senha administrativa (mínimo de 8 caracteres).');const res=await submitAdmin('auth',{pin});$('adminPin').value='';state.adminToken=res.token;$('adminLogin').classList.add('hidden');$('adminTools').classList.remove('hidden');await loadAdmin();info('Acesso administrativo autorizado.');}
 async function loadAdmin(){const r=await request('adminRoster',{token:state.adminToken});if(!r.ok)throw new Error(r.error||'Falha ao carregar cadastro.');state.adminPeople=r.people||[];state.config=r.config;state.adminPosts=r.posts||[];setPublicData(r.people||[],r.config||{},true);
@@ -180,33 +177,44 @@ function changeShiftOptions(){const group=state.adminPeople.filter(p=>p.shift===
   else if(group.length>1)$('swapB').selectedIndex=1;
 }
 async function saveThenReload(action,payload,description){await submitAdmin(action,payload);await loadAdmin();await refresh(true);feedback('adminMessage',description,true);info(description);}
+
 function bind(){
-  $('teamSearch').addEventListener('input',renderTeamList);
-  $('teamList').addEventListener('click',ev=>{const btn=ev.target.closest('[data-person]');if(!btn)return;const p=state.publicPeople[Number(btn.dataset.person)];if(p)showPerson(p);});
-  $('teamRefresh').addEventListener('click',()=>refresh());
-  $('refreshBtn').addEventListener('click',()=>refresh());$('logoutBtn').addEventListener('click',logout);
-  $('calendar').addEventListener('click',ev=>{const el=ev.target.closest('[data-day]');if(!el)return;state.selectedDay=Number(el.dataset.day);renderCalendar();renderSelected();});
-  $('adminOpen').addEventListener('click',openAdmin);$('adminEntry').addEventListener('click',openAdmin);$('closeAdmin').addEventListener('click',()=>$('adminModal').classList.add('hidden'));
-  $('adminLogout').addEventListener('click',async()=>{state.adminToken='';state.adminPeople=[];state.adminPosts=[];$('adminLogin').classList.remove('hidden');$('adminTools').classList.add('hidden');$('adminPin').value='';feedback('adminMessage','Sessão administrativa encerrada.',true);viewTeam();await refresh(true);});
-  $('adminPreview').addEventListener('click',viewTeam);
-  $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden');});
-  $('swapTurn').addEventListener('change',changeShiftOptions);
-  withButton($('adminLoginBtn'),loginAdmin);
-  withButton($('saveMonth'),async()=>{const month=$('monthInput').value;if(!validMonth(month))throw new Error('Escolha um mês válido.');await saveThenReload('setMonth',{month},'Mês de referência salvo.');});
-  withButton($('saveConfirm'),async()=>{await saveThenReload('confirmPosts',{confirmed:$('confirmPosts').checked},'Confirmação dos postos registrada.');});
-  withButton($('swapBtn'),async()=>{const day=Number($('swapDay').value),regA=$('swapA').value,regB=$('swapB').value;if(!Number.isInteger(day)||day<1||day>31||!regA||!regB||regA===regB)throw new Error('Escolha dia e dois colaboradores diferentes.');if(!confirm('Confirma a troca de postos entre os colaboradores no dia '+day+'?'))return;await saveThenReload('swap',{day,regA,regB},'Troca gravada no Google Sheets.');});
-  withButton($('publishBtn'),async()=>{if(!confirm('Publicar a distribuição de postos? Isso NÃO valida automaticamente as folgas.'))return;await saveThenReload('publish',{},'Postos publicados para consulta.');});
-  withButton($('unpublishBtn'),async()=>{if(!confirm('Retirar a publicação dos postos?'))return;await saveThenReload('unpublish',{},'Publicação retirada; escala voltou à prévia.');});
-  withButton($('satSave'),async()=>{const date=$('satDate').value,reg=$('satPerson').value,post=$('satPost').value,status=$('satStatus').value;if(!date||!reg||!post)throw new Error('Preencha data, colaborador e posto.');if(new Date(date+'T12:00:00Z').getUTCDay()!==6)throw new Error('Escolha um sábado.');if(!confirm('Salvar sábado '+date+' para o colaborador selecionado?'))return;await saveThenReload('saturday',{date,reg,post,status},'Sábado salvo na planilha.');});
-  withButton($('adminRefresh'),async()=>{await loadAdmin();feedback('adminMessage','Dados administrativos atualizados.',true);});
-  window.addEventListener('online',()=>refresh(true));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
+ document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showSection(el.dataset.view)));
+ $('prevDay').addEventListener('click',()=>{let n=activeDay();$('dayInput').value=n>1?n-1:31;renderAll()});
+ $('nextDay').addEventListener('click',()=>{$('dayInput').value=activeDay()<31?activeDay()+1:1;renderAll()});
+ $('dayInput').addEventListener('change',()=>{$('dayInput').value=activeDay();renderAll()});
+ $('todayShift').addEventListener('change',renderToday);
+ $('todaySearch').addEventListener('input',renderToday);
+ $('monthShift').addEventListener('change',renderMonth);
+ $('monthSearch').addEventListener('input',renderMonth);
+ $('satSearch').addEventListener('input',renderSaturdays);
+ $('monthTable').addEventListener('click',ev=>{const td=ev.target.closest('[data-open-day]');if(td){$('dayInput').value=td.dataset.openDay;renderAll();showSection('today')}});
+ $('refreshGlobal').addEventListener('click',()=>refresh());
+ $('adminEntry').addEventListener('click',openAdmin);
+ $('closeAdmin').addEventListener('click',()=>{$('adminModal').classList.add('hidden')});
+ $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden')});
+ $('swapTurn').addEventListener('change',changeShiftOptions);
+ withButton($('adminLoginBtn'),loginAdmin);
+ withButton($('saveMonth'),async()=>{const month=$('monthInput').value;if(!validMonth(month))throw new Error('Escolha um mês válido.');await saveThenReload('setMonth',{month},'Mês de referência salvo.')});
+ withButton($('saveConfirm'),async()=>{await saveThenReload('confirmPosts',{confirmed:$('confirmPosts').checked},'Confirmação dos postos registrada.')});
+ withButton($('swapBtn'),async()=>{const day=Number($('swapDay').value),regA=$('swapA').value,regB=$('swapB').value;if(!Number.isInteger(day)||day<1||day>31||!regA||!regB||regA===regB)throw new Error('Escolha dia e dois colaboradores diferentes.');if(!confirm('Confirma a troca de postos no dia '+day+'?'))return;await saveThenReload('swap',{day,regA,regB},'Troca gravada no Google Sheets.')});
+ withButton($('publishBtn'),async()=>{if(!confirm('Publicar a distribuição de postos? Isto não valida as folgas.'))return;await saveThenReload('publish',{},'Distribuição publicada.')});
+ withButton($('unpublishBtn'),async()=>{if(!confirm('Retirar a publicação da escala?'))return;await saveThenReload('unpublish',{},'Publicação retirada.')});
+ withButton($('satSave'),async()=>{const date=$('satDate').value,reg=$('satPerson').value,post=$('satPost').value,status=$('satStatus').value;if(!date||!reg||!post)throw new Error('Preencha data, colaborador e posto.');if(new Date(date+'T12:00:00Z').getUTCDay()!==6)throw new Error('Escolha um sábado.');if(!confirm('Salvar sábado '+date+'?'))return;await saveThenReload('saturday',{date,reg,post,status},'Sábado salvo.')});
+ withButton($('adminRefresh'),async()=>{await loadAdmin();feedback('adminMessage','Dados atualizados.',true)});
+ $('adminLogout').addEventListener('click',()=>{state.adminToken='';state.adminPeople=[];state.adminPosts=[];$('adminModal').classList.add('hidden');$('adminTools').classList.add('hidden');$('adminLogin').classList.remove('hidden');$('adminPin').value='';refresh(true)});
+ $('adminPreview').addEventListener('click',()=>{$('adminModal').classList.add('hidden')});
+ window.addEventListener('online',()=>refresh(true));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
 }
-async function start(){bind();
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  if(!api()){setConnection('offline','Configuração pendente');$('teamStatus').textContent='Falta configurar a URL da API.';return;}
-  try{await loadPublicRoster();}catch(e){setConnection('offline','API indisponível');$('teamStatus').textContent='Não foi possível carregar a escala. '+(String(e.message||'').includes('Ação desconhecida')?'Atualize o código e a implantação do Apps Script para aceitar a ação publicRoster.':e.message);}
-  state.timer=setInterval(()=>{if(!document.hidden)refresh(true);},120000);
+async function start(){
+ bind();
+ $('dayInput').value=Number(todayISO().slice(-2));
+ renderAll();
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if(!api()){$('statusNotice').textContent='Conexão com a planilha ainda não configurada.';renderStatus('Sem conexão','offline');return}
+ await refresh(true);
+ state.timer=setInterval(()=>{if(!document.hidden)refresh(true)},120000);
 }
 
 start();
