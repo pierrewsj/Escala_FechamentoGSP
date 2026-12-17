@@ -21,27 +21,25 @@
 <main class="shell">
 <section id="loginView" class="login-view">
   <div class="intro"><div class="eyebrow">EQUIPE 9132 • PORTAL COMPARTILHADO</div><h1>Sua escala.<br><em>Em um só lugar.</em></h1><p>Confira seus postos diretamente da planilha da Central GSP. As alterações aparecem para a equipe após a atualização dos dados.</p><div class="intro-pills"><span>☑ Postos do dia</span><span>☑ Dias 01–31</span><span>☑ Sábados HE</span></div></div>
-  <form class="login-panel" id="loginForm">
-    <div class="login-badge">ACESSO DO COLABORADOR</div>
-    <h2>Consultar minha escala</h2>
-    <p>Digite seu registro e a chave de consulta fornecida pela administração.</p>
-    <label for="regInput">Registro</label>
-    <input id="regInput" name="reg" inputmode="numeric" pattern="[0-9]{3,10}" autocomplete="username" placeholder="Ex.: 124792" required>
-    <label for="teamCode">Chave da equipe</label>
-    <input id="teamCode" name="code" type="password" autocomplete="off" placeholder="Chave fornecida pela administração" minlength="10" required>
-    <button id="loginBtn" type="submit" class="primary full">Entrar na escala <span>→</span></button>
-    <div id="loginError" class="feedback" role="status"></div>
-    <div class="subnote">O registro identifica o colaborador, mas não substitui uma autenticação corporativa.</div>
-    <button id="adminEntry" class="secondary full admin-access" type="button">⚙ Entrar como administrador</button>
-    <div class="subnote">Acesso de gestão independente do cadastro dos colaboradores.</div>
-  </form>
+  <div class="login-panel" id="teamPanel">
+    <div class="login-badge">CONSULTA SEM LOGIN</div>
+    <h2>Escala da equipe</h2>
+    <p>Consulte a distribuição de postos publicada, sem precisar de matrícula ou senha.</p>
+    <label for="teamSearch">Buscar colaborador</label>
+    <input id="teamSearch" type="search" autocomplete="off" placeholder="Nome do colaborador">
+    <div id="teamStatus" class="subnote" role="status">Carregando escala...</div>
+    <div id="teamList" class="team-list" aria-label="Colaboradores com escala publicada"></div>
+    <button id="teamRefresh" class="secondary full admin-access" type="button">↻ Atualizar escala</button>
+    <button id="adminEntry" class="secondary full admin-access" type="button">⚙ Área administrativa</button>
+    <div class="subnote">A administração é protegida por senha. A consulta aos postos publicados é livre.</div>
+  </div>
 </section>
 <section id="appView" class="app-view hidden">
-  <div class="app-top"><div><div class="eyebrow">PAINEL PESSOAL</div><h1 id="welcome">Minha escala</h1><div id="identity" class="muted"></div></div><div class="app-actions"><button class="secondary" id="refreshBtn">↻ Atualizar</button><button class="secondary" id="adminOpen">⚙ Administração</button><button class="secondary" id="logoutBtn">Sair</button></div></div>
+  <div class="app-top"><div><div class="eyebrow">PAINEL PESSOAL</div><h1 id="welcome">Minha escala</h1><div id="identity" class="muted"></div></div><div class="app-actions"><button class="secondary" id="refreshBtn">↻ Atualizar</button><button class="secondary" id="adminOpen">⚙ Administração</button><button class="secondary" id="logoutBtn">Ver equipe</button></div></div>
   <div id="publicationWarning" class="warning"></div>
   <div class="stats-grid">
     <article class="hero-card"><div class="eyebrow">POSTO DE HOJE</div><h2 id="todayPost">—</h2><div id="todaySub" class="muted">Aguardando dados</div><div class="hero-foot" id="todayDate">—</div></article>
-    <article class="metric"><span>Turno</span><strong id="myShift">—</strong><small id="myReg">—</small></article>
+    <article class="metric"><span>Turno</span><strong id="myShift">—</strong><small id="myReg">Equipe 9132</small></article>
     <article class="metric"><span>Regime</span><strong id="myRegime">Não definido</strong><small>Conforme cadastro</small></article>
     <article class="metric"><span>Última consulta</span><strong id="lastFetch">—</strong><small>Atualização automática a cada 2 minutos</small></article>
   </div>
@@ -62,6 +60,7 @@
       <div class="admin-box admin-wide"><h3>Publicar distribuição de postos</h3><div id="pubStatus" class="muted">—</div><div class="button-line"><button id="publishBtn" class="primary">Publicar postos</button><button id="unpublishBtn" class="danger">Retirar publicação</button></div><div class="minor-note">A publicação não calcula folgas. Preencha os regimes e datas-base no Sheets para avaliar folgas individualmente. Não edite diretamente a planilha publicada sem conferir novamente.</div></div>
     </div>
     <button id="adminRefresh" class="secondary">Atualizar dados administrativos</button>
+    <button id="adminPreview" class="secondary">Ver prévia da escala</button>
     <button id="adminLogout" class="secondary">Sair da administração</button>
   </div><div id="adminMessage" class="feedback" role="status"></div>
 </div></div>
