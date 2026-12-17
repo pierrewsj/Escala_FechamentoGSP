@@ -1,64 +1,141 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
+<html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#081d3b">
-<title>Escala Equipe 9132 | Segurança Patrimonial</title>
+<meta name="theme-color" content="#031321">
+<title>ESCALA EQUIPE 9132 — Segurança Patrimonial</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<script defer src="config.js"></script><script defer src="app.js"></script>
-</head>
-<body>
-<header class="legacy-hero"><div class="legacy-hero-inner">
-  <div class="legacy-brand"><div class="legacy-mark">9132</div><div><div class="legacy-eyebrow">SEGURANÇA PATRIMONIAL • CENTRAL GSP</div><h1>ESCALA EQUIPE 9132</h1><p>Escala de trabalho • distribuição de postos</p></div></div>
-  <div class="legacy-actions"><span id="syncIndicator" class="sync-pill">Conectando</span><button id="refreshGlobal" class="hero-btn" type="button">↻ Atualizar</button></div>
-</div></header>
-<main class="legacy-shell">
-<nav class="legacy-nav" aria-label="Seções da escala">
-  <button type="button" data-view="today" class="legacy-tab active">Ver hoje</button>
-  <button type="button" data-view="month" class="legacy-tab">Escala mensal</button>
-  <button type="button" data-view="saturdays" class="legacy-tab">Sábados HE</button>
-  <button type="button" data-view="legend" class="legacy-tab">Legenda</button>
-  <button type="button" id="adminEntry" class="legacy-tab admin-tab">⚙ Administração</button>
+<style>
+:root{color-scheme:dark;--bg:#03111f;--panel:#10273d;--border:#12627d;--text:#f6fdff;--muted:#9ab7cb;--aqua:#27e2c0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#063146 0,#03121f 55%,#02101e 100%);color:var(--text);font:500 16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body:before{content:"";position:fixed;inset:0;background-image:linear-gradient(#1755741a 1px,transparent 1px),linear-gradient(90deg,#1755741a 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:-1}
+button,input,select{font:inherit}button{cursor:pointer}input,select{max-width:100%}.hidden{display:none!important}.muted{color:var(--muted)}
+.frame{max-width:980px;margin:0 auto;padding:24px 18px 65px}
+.brand-card{background:linear-gradient(135deg,#142f48,#091e30 78%);border:1px solid #145b77;border-radius:32px;box-shadow:0 24px 60px #0005;min-height:205px;padding:24px 30px}
+.brand-row{display:flex;gap:19px;align-items:center}
+.brand-logo{width:82px;height:82px;object-fit:contain;border-radius:22px;box-shadow:0 0 22px #06d5f71c;border:1px solid #0e6b7e}
+.kicker{color:#16d3ef;letter-spacing:3.8px;font-size:13px;font-weight:850}
+.brand-card h1{font-size:clamp(23px,3.7vw,35px);letter-spacing:2.5px;line-height:1.15;margin:6px 0 1px;color:white;font-weight:860}
+.brand-sub{margin:0;color:#8cb7cd;font-size:12px;letter-spacing:1px}
+.connect-pill{display:inline-flex;align-items:center;gap:9px;margin-top:17px;border:1px solid #2d5267;background:#071c2d;border-radius:40px;padding:8px 15px;font-weight:800;font-size:13px}
+.connect-pill:before{content:"";width:11px;height:11px;background:#e6b25d;border-radius:50%;box-shadow:0 0 10px #e6b25d55}
+.connect-pill.online:before{background:#24dfaa;box-shadow:0 0 11px #24dfaa88}
+.connect-pill.preview:before{background:#ffc45f}.connect-pill.offline:before{background:#fb6d78}
+.turn-box{margin:20px 0 16px;background:linear-gradient(145deg,#132d43,#0f253b);border:1px solid #17607a;border-radius:28px;padding:23px 26px}
+.turn-box label{display:block;margin:0 0 12px;font-size:17px;color:#edf8ff;font-weight:820}
+.turn-box select{display:block;width:100%;background:#041425;border:1px solid #096f87;border-radius:20px;color:#f8ffff;font-size:17px;padding:15px 18px;min-height:60px}
+.quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 24px}
+.quick-btn{border:0;color:#fff;border-radius:17px;padding:15px 10px;min-height:65px;box-shadow:inset 0 2px 0 #fff2,0 8px 18px #0003;font-weight:820;font-size:17px;text-align:center}
+.quick-btn[data-view=today]{background:linear-gradient(120deg,#158e53,#1cc96b)}
+.quick-btn[data-view=month]{background:linear-gradient(120deg,#1947ba,#3984ef)}
+.quick-btn[data-view=saturdays]{background:linear-gradient(120deg,#af3707,#fa7917)}
+.quick-btn[data-view=loads]{background:linear-gradient(120deg,#096b72,#11b6a5)}
+.quick-btn[data-view=legend]{background:linear-gradient(120deg,#435269,#66788e)}
+.quick-btn.admin-btn{background:linear-gradient(120deg,#6f20c9,#a456f1)}
+.quick-btn.active{outline:2px solid #ccf8ff;outline-offset:2px;filter:brightness(1.13)}
+.legacy-section{display:none}.legacy-section.active{display:block}
+.notice-banner{border-radius:13px;padding:12px 15px;font-size:12px;font-weight:670;margin:0 0 18px;border:1px solid #805e2d;background:#463819aa;color:#ffdb87}
+.notice-banner.notice-success{border-color:#19684c;background:#093c33;color:#91f7d1}.notice-banner.notice-error{border-color:#ad4854;background:#461f2a;color:#ffb5be}
+.day-shell{background:linear-gradient(160deg,#10293e,#08192b);border:1px dashed #08698a;border-radius:30px;padding:28px 30px;margin-top:4px}
+.day-heading{text-align:center;background:#0f283d;border:1px solid #155f78;border-radius:27px;padding:20px 15px;margin:0 0 16px}
+.day-heading h2{font-size:clamp(22px,4vw,30px);line-height:1.2;margin:0;color:white;font-weight:850}
+.day-heading p{color:#95bfd4;margin:13px 0 0;font-size:17px}
+.controls-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:13px 0 17px}
+.day-control{display:flex;gap:9px;align-items:center}
+.day-control button{width:38px;height:38px;background:#0b3043;color:#a8eef2;border:1px solid #187c8d;border-radius:10px;font-size:22px;line-height:1}
+.day-control input{width:63px;text-align:center;background:#031728;border:1px solid #155a7b;border-radius:9px;color:#fff;height:38px}
+.search-control{width:210px;max-width:100%;background:#041729;color:white;border-radius:12px;border:1px solid #1a6a82;padding:10px 12px;font-size:13px}
+.cards-list{display:flex;flex-direction:column;gap:12px}
+.staff-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 13px;align-items:start;border-radius:25px;border:1px solid #0d6677;border-left:7px solid #21e0b2;padding:20px 22px;background:linear-gradient(115deg,#063b37,#06263a);min-height:146px}
+.staff-card.missing{background:linear-gradient(115deg,#2d2c2d,#0c1a2e);border-color:#8a6a09;border-left-color:#cfaa15}
+.staff-name{font-weight:850;color:#f1ffff;font-size:21px;letter-spacing:.2px;overflow-wrap:anywhere}
+.staff-card.missing .staff-name{color:#ffdf50}
+.staff-code{background:#07524c;border:1px solid #178275;color:#9df8d5;font-weight:850;border-radius:28px;font-size:17px;padding:5px 15px;white-space:nowrap}
+.staff-card.missing .staff-code{background:#0c3440}
+.staff-sub{grid-column:1/-1;text-align:center;color:#80e9f4;font-size:14px;font-weight:750}
+.staff-location{grid-column:1/-1;text-align:center;color:#90b9cd;margin:-3px 0 0;font-size:15px}
+.empty-state{border:1px dashed #256583;border-radius:20px;padding:36px 18px;color:#a6c3d6;text-align:center}
+.section-title{font-size:22px;color:#fff;margin:10px 0 13px}
+.panel{border:1px solid #155b76;border-radius:22px;background:#10293e;padding:20px;margin:0 0 14px}
+.panel-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.panel h2{margin:0;font-size:20px}.panel small{color:#91b6d1}
+.panel input,.panel select{background:#061728;color:#fff;border:1px solid #22677e;padding:9px;border-radius:9px;min-height:41px}
+.panel-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 15px}.panel-tools label{font-weight:720;font-size:13px;color:#bad0e0}
+.panel-tools select,.panel-tools input{margin:5px 0 0;display:block}
+.table-scroll{max-width:100%;overflow:auto;border:1px solid #1e4f68;border-radius:13px}
+table{border-collapse:collapse;width:100%;font-size:12px}th{background:#0a2b43;color:#a5e7f4;text-align:left;padding:11px 10px;font-weight:800;white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #234056;color:#dceaf4}tbody tr:hover{background:#10394a}
+.legacy-calendar{min-width:1100px}.legacy-calendar th,.legacy-calendar td{min-width:60px;text-align:center;border-right:1px solid #234056}.legacy-calendar .first-column{position:sticky;left:0;min-width:160px;text-align:left;background:#0d2b3f;z-index:1;font-weight:800}
+.legacy-calendar td.day-cell{cursor:pointer}.legacy-calendar td.day-cell:hover{background:#154967}.legacy-calendar td.missing-cell{color:#627f95}
+.legend-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.legend-item{background:#092033;border:1px solid #1e4f68;border-radius:16px;padding:17px}
+.legend-item strong{display:block;margin-bottom:4px}.legend-item p{font-size:12px;color:#90b0c9;margin:0}
+.legend-dot{display:inline-block;border-radius:6px;width:15px;height:15px;margin-right:8px;background:#27e0b2}
+.legend-dot.gray{background:#688095}.legend-dot.gold{background:#e6af32}.legend-dot.blue{background:#3985ef}
+.footer{text-align:center;color:#5c829a;font-size:11px;letter-spacing:1px;margin:25px 0 0}
+.modal-wrap{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:15px;z-index:50}
+.modal{max-width:820px;width:100%;max-height:92vh;overflow:auto;border-radius:22px;background:#112941;border:1px solid #236480;padding:22px;color:white}
+.modal-top{display:flex;justify-content:space-between;align-items:center}.modal button{cursor:pointer}.modal .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.modal .admin-box{border:1px solid #26546c;background:#0b2135;border-radius:13px;padding:13px}.modal .admin-wide{grid-column:1/-1}
+.modal label{display:block;margin:10px 0 4px;font-size:12px;font-weight:700}.modal input,.modal select{width:100%;min-height:42px;background:#041725;border:1px solid #3b677f;border-radius:10px;color:white;padding:10px}.modal input[type=checkbox]{width:16px;min-height:16px}
+.modal .primary{background:#0c8e90;border:0;border-radius:10px;color:white;padding:11px 15px;margin-top:10px}.modal .secondary{background:#244158;border:1px solid #345c70;color:#fff;border-radius:9px;padding:10px;margin:6px}.modal .danger{background:#a7434a;border-radius:9px;border:0;color:#fff;padding:10px}.modal .close{font-size:28px;background:none;border:0;color:white}
+.modal .feedback{font-size:12px;color:#ffa9a9;margin:7px 0}.modal .full{width:100%}.modal .muted,.modal .minor-note{color:#98b3c8;font-size:12px}.modal .checkrow{display:flex;gap:8px}.modal .checkrow input{margin:0}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#1d4559;border:1px solid #47889d;border-radius:11px;color:white;opacity:0;transition:opacity .2s;z-index:70;pointer-events:none}.toast.show{opacity:1}
+@media(max-width:620px){.frame{padding:17px 13px 50px}.brand-card{padding:21px 19px;border-radius:29px;min-height:210px}.brand-logo{width:66px;height:66px;border-radius:16px}.brand-row{gap:12px}.kicker{font-size:9px;letter-spacing:2.3px}.brand-card h1{font-size:23px;letter-spacing:1.4px}.turn-box{padding:20px;border-radius:25px}.quick-nav{gap:9px}.quick-btn{border-radius:14px;min-height:61px;padding:11px 3px;font-size:15px}.day-shell{padding:18px 14px;border-radius:24px}.day-heading{padding:20px 10px}.staff-card{padding:18px 14px;border-radius:23px;min-height:134px}.staff-name{font-size:17px}.staff-code{font-size:16px;padding:4px 12px}.staff-location{font-size:14px}.modal .admin-grid{grid-template-columns:1fr}.modal .admin-wide{grid-column:auto}.legend-grid{grid-template-columns:1fr}.panel{padding:14px}}
+@media(max-width:365px){.brand-logo{width:52px;height:52px}.brand-card h1{font-size:19px}.quick-btn{font-size:13px}.staff-name{font-size:15px}}
+</style>
+<script defer src="config.js?v=8"></script><script defer src="preview-snapshot.js?v=8"></script><script defer src="app.js?v=8"></script>
+</head><body>
+<div class="frame">
+<header class="brand-card"><div class="brand-row">
+  <img class="brand-logo" src="icon-192.png" alt="Emblema 9132">
+  <div><div class="kicker">SEGURANÇA PATRIMONIAL</div><h1>ESCALA EQUIPE 9132</h1><p class="brand-sub">CENTRAL GSP • CONTROLE DE POSTOS</p></div>
+ </div><div class="connect-pill preview" id="syncIndicator">Prévia da escala</div>
+</header>
+<section class="turn-box"><label for="todayShift">Turno</label><select id="todayShift" aria-label="Selecionar turno"><option value="1º Turno">1º Turno</option><option value="2º Turno">2º Turno</option><option value="all">Todos os turnos</option></select></section>
+<nav class="quick-nav" aria-label="Menu da escala">
+ <button class="quick-btn active" type="button" data-view="today">Hoje</button>
+ <button class="quick-btn" type="button" data-view="month">Consulta</button>
+ <button class="quick-btn" type="button" data-view="saturdays">Sábado HE</button>
+ <button class="quick-btn" type="button" data-view="loads">Cargas</button>
+ <button class="quick-btn" type="button" data-view="legend">Legenda</button>
+ <button class="quick-btn admin-btn" type="button" id="adminEntry">Admin</button>
 </nav>
-<div class="legacy-notice" id="statusNotice" role="status">Conectando à planilha...</div>
+<div class="notice-banner" id="statusNotice" role="status">Prévia em conferência — aguardando atualização da planilha.</div>
 <section class="legacy-section active" id="viewToday">
- <div class="section-heading"><div><h2>Ver hoje</h2><p>Distribuição de colaboradores e postos</p></div>
-  <div class="filter-strip"><button type="button" id="prevDay" class="filter-step">‹</button><label>Dia <input id="dayInput" type="number" min="1" max="31" value="1"></label><button type="button" id="nextDay" class="filter-step">›</button>
-  <label>Turno <select id="todayShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
-  <label>Pesquisar <input type="search" id="todaySearch" placeholder="Nome ou posto"></label></div></div>
- <div class="stats-strip">
-  <div class="stat-card"><span>Colaboradores</span><strong id="countAll">—</strong><small>Na escala</small></div>
-  <div class="stat-card cyan"><span>1º turno</span><strong id="countFirst">—</strong><small>Colaboradores</small></div>
-  <div class="stat-card indigo"><span>2º turno</span><strong id="countSecond">—</strong><small>Colaboradores</small></div>
-  <div class="stat-card amber"><span>Referência</span><strong id="dayReference">D01</strong><small id="referenceMonth">Mês a confirmar</small></div>
+ <div class="day-shell">
+  <div class="day-heading"><h2 id="todayTitle">Escala do dia</h2><p id="daySubtitle">1º Turno</p></div>
+  <div class="controls-row"><div class="day-control"><button type="button" id="prevDay" aria-label="Dia anterior">‹</button><input id="dayInput" type="number" min="1" max="31" value="17" aria-label="Dia"><button type="button" id="nextDay" aria-label="Próximo dia">›</button></div>
+    <input id="todaySearch" class="search-control" type="search" placeholder="Pesquisar colaborador ou posto" aria-label="Pesquisar"></div>
+  <div class="cards-list" id="todayBody"><div class="empty-state">Carregando colaboradores...</div></div>
+  <div class="muted" style="margin-top:14px;text-align:center;font-size:12px" id="todayCount">—</div>
  </div>
- <div class="legacy-panel"><div class="panel-header"><h3 id="todayTitle">Postos e colaboradores</h3><span class="panel-meta" id="todayCount">—</span></div>
-  <div class="table-scroll"><table class="legacy-table"><thead><tr><th>Colaborador</th><th>Turno</th><th>Posto / Local</th><th>Regime</th></tr></thead><tbody id="todayBody"><tr><td colspan="4" class="empty-row">Aguardando dados...</td></tr></tbody></table></div>
- </div>
+ <div style="display:none" aria-hidden="true"><span id="countAll"></span><span id="countFirst"></span><span id="countSecond"></span><span id="dayReference"></span><span id="referenceMonth"></span></div>
 </section>
 <section class="legacy-section" id="viewMonth">
- <div class="section-heading"><div><h2>Escala mensal</h2><p>Distribuição por colaborador, dias 01 a 31</p></div><div class="filter-strip">
-  <label>Turno <select id="monthShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
-  <label>Pesquisar <input type="search" id="monthSearch" placeholder="Nome ou posto"></label></div></div>
- <div class="legacy-panel"><div class="panel-header"><h3 id="monthTitle">Escala do mês</h3><span id="monthCount" class="panel-meta">—</span></div>
-  <div class="table-scroll"><table class="legacy-calendar" id="monthTable"><thead><tr><th>Colaborador</th></tr></thead><tbody><tr><td class="empty-row">Aguardando dados...</td></tr></tbody></table></div>
-  <div class="panel-footer">Deslize a tabela horizontalmente para visualizar todos os dias. A distribuição de postos não define automaticamente as folgas.</div></div>
+ <div class="panel"><div class="panel-head"><h2 id="monthTitle">Consulta da escala</h2><small id="monthCount">—</small></div>
+  <div class="panel-tools"><label>Turno<select id="monthShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
+   <label>Pesquisar<input id="monthSearch" type="search" placeholder="Colaborador ou posto"></label></div>
+  <div class="table-scroll"><table class="legacy-calendar" id="monthTable"><thead><tr><th>Colaborador</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted" style="font-size:12px">Deslize horizontalmente para visualizar os dias 01 a 31.</p></div>
 </section>
 <section class="legacy-section" id="viewSaturdays">
- <div class="section-heading"><div><h2>Sábados — hora extra</h2><p>Designações publicadas para sábados</p></div><div class="filter-strip"><label>Pesquisar <input id="satSearch" type="search" placeholder="Nome ou posto"></label></div></div>
- <div class="legacy-panel"><div class="panel-header"><h3>Relação de sábados</h3><span class="panel-meta" id="satCount">—</span></div><div class="table-scroll"><table class="legacy-table"><thead><tr><th>Data</th><th>Colaborador</th><th>Turno</th><th>Posto</th></tr></thead><tbody id="satBody"><tr><td colspan="4" class="empty-row">Nenhuma designação carregada.</td></tr></tbody></table></div></div>
+ <div class="panel"><div class="panel-head"><h2>Sábados — hora extra</h2><small id="satCount">—</small></div><div class="panel-tools"><label>Pesquisar<input id="satSearch" type="search" placeholder="Nome ou posto"></label></div>
+ <div class="table-scroll"><table><thead><tr><th>Data</th><th>Colaborador</th><th>Turno</th><th>Posto</th></tr></thead><tbody id="satBody"></tbody></table></div></div>
+</section>
+<section class="legacy-section" id="viewLoads">
+ <div class="panel"><div class="panel-head"><h2>Distribuição de cargas e postos</h2><small id="loadsCount">—</small></div>
+ <div id="loadsBody" class="legend-grid"><div class="empty-state">Aguardando dados...</div></div></div>
 </section>
 <section class="legacy-section" id="viewLegend">
- <div class="section-heading"><div><h2>Legenda</h2><p>Identificação dos registros da escala</p></div></div>
- <div class="legacy-panel legend-panel"><div><i class="legend-mark regular"></i><strong>Posto designado</strong><p>Local previsto na distribuição.</p></div>
-  <div><i class="legend-mark blank"></i><strong>Não definido</strong><p>Posto ainda não informado.</p></div>
-  <div><i class="legend-mark saturday"></i><strong>Sábado HE</strong><p>Designação registrada separadamente.</p></div>
-  <div><i class="legend-mark preview"></i><strong>Em conferência</strong><p>Escala ainda não oficializada.</p></div></div>
+ <div class="panel"><h2>Legenda</h2><div class="legend-grid" style="margin-top:12px">
+  <div class="legend-item"><strong><i class="legend-dot"></i>Posto designado</strong><p>Distribuição diária prevista para o colaborador.</p></div>
+  <div class="legend-item"><strong><i class="legend-dot gray"></i>Não definido</strong><p>Posto ainda sem designação confirmada.</p></div>
+  <div class="legend-item"><strong><i class="legend-dot gold"></i>Em conferência</strong><p>A programação não foi oficializada pela liderança.</p></div>
+  <div class="legend-item"><strong><i class="legend-dot blue"></i>Sábado HE</strong><p>Designação registrada e publicada separadamente.</p></div>
+ </div></div>
 </section>
-<footer class="legacy-footer">SEGURANÇA PATRIMONIAL • EQUIPE 9132 • CENTRAL GSP</footer>
-</main>
+<footer class="footer">SEGURANÇA PATRIMONIAL • EQUIPE 9132 • CENTRAL GSP</footer>
+</div>
 <div class="modal-wrap hidden" id="adminModal"><div class="modal"><div class="modal-top"><div><div class="eyebrow">ACESSO RESTRITO</div><h2>Painel de administração</h2></div><button id="closeAdmin" class="close" aria-label="Fechar">×</button></div>
   <div id="adminLogin"><p class="muted">Insira o PIN configurado nas propriedades do Apps Script. Ele não fica salvo neste site.</p><label for="adminPin">Senha administrativa</label><input id="adminPin" type="password" autocomplete="off" minlength="8"><button id="adminLoginBtn" class="primary full">Desbloquear administração</button></div>
   <div id="adminTools" class="hidden">
