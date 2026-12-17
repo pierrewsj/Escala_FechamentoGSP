@@ -82,8 +82,12 @@ td{padding:11px 10px;border-bottom:1px solid #234056;color:#dceaf4}tbody tr:hove
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#1d4559;border:1px solid #47889d;border-radius:11px;color:white;opacity:0;transition:opacity .2s;z-index:70;pointer-events:none}.toast.show{opacity:1}
 @media(max-width:620px){.frame{padding:17px 13px 50px}.brand-card{padding:21px 19px;border-radius:29px;min-height:210px}.brand-logo{width:66px;height:66px;border-radius:16px}.brand-row{gap:12px}.kicker{font-size:9px;letter-spacing:2.3px}.brand-card h1{font-size:23px;letter-spacing:1.4px}.turn-box{padding:20px;border-radius:25px}.quick-nav{gap:9px}.quick-btn{border-radius:14px;min-height:61px;padding:11px 3px;font-size:15px}.day-shell{padding:18px 14px;border-radius:24px}.day-heading{padding:20px 10px}.staff-card{padding:18px 14px;border-radius:23px;min-height:134px}.staff-name{font-size:17px}.staff-code{font-size:16px;padding:4px 12px}.staff-location{font-size:14px}.modal .admin-grid{grid-template-columns:1fr}.modal .admin-wide{grid-column:auto}.legend-grid{grid-template-columns:1fr}.panel{padding:14px}}
 @media(max-width:365px){.brand-logo{width:52px;height:52px}.brand-card h1{font-size:19px}.quick-btn{font-size:13px}.staff-name{font-size:15px}}
+.admin-login-status{margin:12px 0 4px;border:1px solid #28576d;border-radius:11px;padding:10px 12px;background:#0a2437;font-size:12px;color:#a4c7d8;line-height:1.4}
+.admin-login-status.good{border-color:#158765;color:#aff1db;background:#0b3c33}
+.admin-login-status.error{border-color:#b95360;color:#ffd3d7;background:#482632}
+.admin-login-status.pending{border-color:#4a91bb;color:#b8e9ff;background:#12384b}
 </style>
-<script defer src="config.js?v=8"></script><script defer src="preview-snapshot.js?v=8"></script><script defer src="app.js?v=8"></script>
+<script defer src="config.js?v=8"></script><script defer src="preview-snapshot.js?v=8"></script><script defer src="app.js?v=9"></script>
 </head><body>
 <div class="frame">
 <header class="brand-card"><div class="brand-row">
@@ -91,7 +95,7 @@ td{padding:11px 10px;border-bottom:1px solid #234056;color:#dceaf4}tbody tr:hove
   <div><div class="kicker">SEGURANÇA PATRIMONIAL</div><h1>ESCALA EQUIPE 9132</h1><p class="brand-sub">CENTRAL GSP • CONTROLE DE POSTOS</p></div>
  </div><div class="connect-pill preview" id="syncIndicator">Prévia da escala</div><button id="refreshGlobal" type="button" style="background:#0e3545;border:1px solid #216d84;border-radius:12px;padding:10px 14px;color:#c5f4f1;margin:0 0 0 10px;font-weight:700">↻ Atualizar</button>
 </header>
-<section class="turn-box"><label for="todayShift">Turno</label><select id="todayShift" aria-label="Selecionar turno"><option value="1º Turno">1º Turno</option><option value="2º Turno">2º Turno</option><option value="all">Todos os turnos</option></select></section>
+<section class="turn-box"><label for="todayShift">Turno</label><select id="todayShift" aria-label="Selecionar turno"><option value="1º Turno">1º Turno</option><option value="2º Turno">2º Turno</option><option value="3º Turno">3º Turno</option><option value="all">Todos os turnos</option></select></section>
 <nav class="quick-nav" aria-label="Menu da escala">
  <button class="quick-btn active" type="button" data-view="today">Hoje</button>
  <button class="quick-btn" type="button" data-view="month">Consulta</button>
@@ -113,7 +117,7 @@ td{padding:11px 10px;border-bottom:1px solid #234056;color:#dceaf4}tbody tr:hove
 </section>
 <section class="legacy-section" id="viewMonth">
  <div class="panel"><div class="panel-head"><h2 id="monthTitle">Consulta da escala</h2><small id="monthCount">—</small></div>
-  <div class="panel-tools"><label>Turno<select id="monthShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option></select></label>
+  <div class="panel-tools"><label>Turno<select id="monthShift"><option value="all">Todos</option><option value="1º Turno">1º turno</option><option value="2º Turno">2º turno</option><option value="3º Turno">3º turno</option></select></label>
    <label>Pesquisar<input id="monthSearch" type="search" placeholder="Colaborador ou posto"></label></div>
   <div class="table-scroll"><table class="legacy-calendar" id="monthTable"><thead><tr><th>Colaborador</th></tr></thead><tbody></tbody></table></div>
   <p class="muted" style="font-size:12px">Deslize horizontalmente para visualizar os dias 01 a 31.</p></div>
@@ -137,7 +141,7 @@ td{padding:11px 10px;border-bottom:1px solid #234056;color:#dceaf4}tbody tr:hove
 <footer class="footer">SEGURANÇA PATRIMONIAL • EQUIPE 9132 • CENTRAL GSP</footer>
 </div>
 <div class="modal-wrap hidden" id="adminModal"><div class="modal"><div class="modal-top"><div><div class="eyebrow">ACESSO RESTRITO</div><h2>Painel de administração</h2></div><button id="closeAdmin" class="close" aria-label="Fechar">×</button></div>
-  <div id="adminLogin"><p class="muted">Insira o PIN configurado nas propriedades do Apps Script. Ele não fica salvo neste site.</p><label for="adminPin">Senha administrativa</label><input id="adminPin" type="password" autocomplete="off" minlength="8"><button id="adminLoginBtn" class="primary full">Desbloquear administração</button></div>
+  <div id="adminLogin"><p class="muted">Insira o PIN configurado nas propriedades do Apps Script. Ele não fica salvo neste site.</p><label for="adminPin">Senha administrativa</label><input id="adminPin" type="password" autocomplete="off" minlength="8" aria-describedby="adminLoginStatus"><button id="adminLoginBtn" class="primary full" type="button">Desbloquear administração</button><div id="adminLoginStatus" class="admin-login-status" role="status" aria-live="polite">Informe a senha de administrador configurada no Apps Script.</div></div>
   <div id="adminTools" class="hidden">
     <div class="admin-notice">Alterações administrativas são gravadas na planilha e aparecem para todos após atualizarem o aplicativo. Os comandos não são salvos apenas no navegador.</div>
     <div class="admin-grid">
