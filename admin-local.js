@@ -90,7 +90,7 @@ wrap.innerHTML=`
    <label>Mês <input type="month" id="laMonth"></label><p class="la-muted">A data correta é essencial para associar D01–D31 ao calendário. A alteração não transforma esta prévia em escala oficial.</p>
    <button type="button" class="la-primary" id="laSaveMonth">Salvar mês</button>
   </div>
-  <div class="la-block"><h3>Situação da conexão</h3><p>O Google Apps Script ainda não respondeu à verificação. Os dados atuais são uma prévia e as edições serão armazenadas apenas neste dispositivo.</p><p class="la-muted">Para sincronização entre aparelhos, é necessário corrigir a implantação do serviço Google.</p></div>
+  <div class="la-block"><h3>Situação da conexão</h3><p>O Google Apps Script ainda não respondeu à verificação. Os dados atuais são uma prévia e as edições serão armazenadas apenas neste dispositivo.</p><p class="la-muted">Para sincronização entre aparelhos, é necessário corrigir a implantação do serviço Google.</p><button type="button" id="laCloudAdmin">Tentar administração online com PIN</button></div>
  </section>
  <section class="la-panel" data-lapanel="backup">
  <div class="la-block"><h3>Salvar uma cópia</h3>
@@ -193,6 +193,11 @@ on('laSaveSat','click',()=>{
 on('laDelSat','click',()=>{
  const p=selected($('laSatPerson').value),date=$('laSatDate').value;
  if(p.saturdays)delete p.saturdays[date];persist();
+});
+on('laCloudAdmin','click',()=>{
+ wrap.classList.remove('visible');
+ if(typeof window.SHIFT9132OpenCloudAdmin==='function')window.SHIFT9132OpenCloudAdmin();
+ else throw Error('Módulo online indisponível.');
 });
 on('laSaveMonth','click',()=>{
  const m=$('laMonth').value;if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(m))throw Error('Selecione um mês válido.');
