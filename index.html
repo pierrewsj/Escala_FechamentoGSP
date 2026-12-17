@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a1224">
-  <meta name="description" content="Consulta compartilhada de escala e postos — Equipe 9132 / Ilha Ecológica.">
-  <title>9132 / SHIFT — Ilha Ecológica</title>
-  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <meta name="description" content="Consulta compartilhada de escala e postos — Equipe 9132 / Central GSP.">
+  <title>9132 / SHIFT — Central GSP</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="assets/style.css">
-  <script defer src="assets/config.js"></script>
-  <script defer src="assets/app.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
 <div class="ambient"></div>
 <header class="topbar">
-  <div class="brand"><div class="brand-icon">9132</div><div><strong>9132<span class="slash">/</span>SHIFT</strong><small>ILHA ECOLÓGICA • ESCALA CONECTADA</small></div></div>
+  <div class="brand"><div class="brand-icon">9132</div><div><strong>9132<span class="slash">/</span>SHIFT</strong><small>CENTRAL DE VIGILÂNCIA GSP • ESCALA CONECTADA</small></div></div>
   <div id="connection" class="connection"><span class="status-dot"></span><span id="connectionText">Aguardando conexão</span></div>
 </header>
 <main class="shell">
 <section id="loginView" class="login-view">
-  <div class="intro"><div class="eyebrow">EQUIPE 9132 • PORTAL COMPARTILHADO</div><h1>Sua escala.<br><em>Em um só lugar.</em></h1><p>Confira seus postos diretamente da planilha da Ilha Ecológica. As alterações aparecem para a equipe após a atualização dos dados.</p><div class="intro-pills"><span>☑ Postos do dia</span><span>☑ Dias 01–31</span><span>☑ Sábados HE</span></div></div>
+  <div class="intro"><div class="eyebrow">EQUIPE 9132 • PORTAL COMPARTILHADO</div><h1>Sua escala.<br><em>Em um só lugar.</em></h1><p>Confira seus postos diretamente da planilha da Central GSP. As alterações aparecem para a equipe após a atualização dos dados.</p><div class="intro-pills"><span>☑ Postos do dia</span><span>☑ Dias 01–31</span><span>☑ Sábados HE</span></div></div>
   <form class="login-panel" id="loginForm">
     <div class="login-badge">ACESSO DO COLABORADOR</div>
     <h2>Consultar minha escala</h2>
@@ -45,7 +45,7 @@
   </div>
   <div class="card calendar-card"><div class="card-head"><div><div class="eyebrow">DISTRIBUIÇÃO DE POSTOS</div><h2 id="monthTitle">Escala de referência</h2><p class="muted" id="monthSubtitle">Dias 01 a 31. Sem indicação automática de folgas.</p></div><div class="legend"><span><i class="dot teal"></i> Posto</span><span><i class="dot gold"></i> Sem designação</span></div></div><div class="calendar-week" id="weekHeaders"></div><div id="calendar" class="calendar-grid"></div></div>
   <div class="bottom-panels"><div class="card"><div class="eyebrow">DETALHES DA DATA</div><h2 id="selectedTitle">Selecione um dia</h2><p id="selectedPost" class="selected-post">—</p><p id="selectedInfo" class="muted"></p></div><div class="card"><div class="eyebrow">INFORMAÇÕES IMPORTANTES</div><p class="muted">Esta escala mostra <strong>distribuição de postos</strong>. Sem regime e início de ciclo confirmados, não é possível determinar automaticamente folgas, férias ou dias efetivamente trabalhados.</p><p id="sourceNotice" class="muted">Os sábados de HE são lançados separadamente na planilha.</p></div></div>
-  <footer>9132 / SHIFT • DADOS CONSULTADOS DO GOOGLE SHEETS • ILHA ECOLÓGICA</footer>
+  <footer>9132 / SHIFT • DADOS CONSULTADOS DO GOOGLE SHEETS • CENTRAL DE VIGILÂNCIA GSP</footer>
 </section>
 </main>
 <div class="modal-wrap hidden" id="adminModal"><div class="modal"><div class="modal-top"><div><div class="eyebrow">ACESSO RESTRITO</div><h2>Painel de administração</h2></div><button id="closeAdmin" class="close" aria-label="Fechar">×</button></div>
