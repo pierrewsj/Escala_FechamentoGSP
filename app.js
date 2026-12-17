@@ -47,15 +47,50 @@ const newRid=()=>window.crypto?.randomUUID?.()||('shift'+Date.now()+Math.random(
 async function submitAdmin(action,payload={}){
   if(!state.adminToken&&action!=='auth')throw new Error('Acesse a área administrativa primeiro.');
   const rid=newRid(),body={rid,action,token:state.adminToken,...payload};
-  try {await fetch(checkConfig(),{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});}catch(e){/* O POST pode ter chegado; a consulta abaixo confirma se foi processado. */}
-  for(let k=0;k<17;k++){
-    await pause(k<5?700:1200);
-    let result;try{result=await request('status',{rid},9000);}catch{continue;}
-    if(result?.pending)continue;
-    if(result?.ok===true)return result;
-    throw new Error(result?.error||'Operação não foi concluída.');
+  const data=JSON.stringify(body),url=checkConfig();
+  let queued=false,usedBeacon=false,statusResponded=false,transportError='';
+  // Primeiro tenta um envio simples pelo navegador; o PIN nunca entra no URL.
+  if(action==='auth'&&typeof navigator.sendBeacon==='function'){
+    try{
+      usedBeacon=navigator.sendBeacon(url,new Blob([data],{type:'text/plain;charset=UTF-8'}));
+      queued=usedBeacon;
+    }catch(e){transportError=String(e?.message||e);}
   }
-  throw new Error('Não foi possível confirmar a gravação. Confira a planilha antes de tentar novamente.');
+  if(!queued){
+    try{
+      await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:data,redirect:'follow',cache:'no-store'});
+      queued=true;
+    }catch(e){transportError=String(e?.message||e);}
+  }
+  async function poll(times){
+    for(let k=0;k<times;k++){
+      await pause(k<5?900:1400);
+      let result;
+      try{result=await request('status',{rid},7500);}
+      catch{continue;}
+      statusResponded=true;
+      if(result?.pending)continue;
+      if(result?.ok===true)return result;
+      if(String(result?.error||'').includes('Ação desconhecida'))throw new Error('O Apps Script publicado não reconheceu a consulta de confirmação. Atualize a implantação para a versão do código mais recente.');
+      throw new Error(result?.error||'O servidor recusou a solicitação.');
+    }
+    return null;
+  }
+  let result=await poll(action==='auth'?7:13);
+  if(result)return result;
+  // Segunda rota de entrega somente para autenticação, que não altera a planilha.
+  // Nunca repetir automaticamente comandos administrativos para evitar duplicação.
+  if(action==='auth'&&usedBeacon){
+    try{
+      await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:data,redirect:'follow',cache:'no-store'});
+      queued=true;
+    }catch(e){transportError=String(e?.message||e);}
+    result=await poll(9);
+    if(result)return result;
+  }
+  if(!queued)throw new Error('O navegador não conseguiu enviar a tentativa de acesso ao Apps Script. Confira a implantação e a conexão.');
+  if(!statusResponded)throw new Error('A consulta de confirmação do Apps Script não respondeu. Verifique em Apps Script > Execuções se aparecem as funções doPost e doGet.');
+  throw new Error('O Apps Script respondeu às consultas, mas não registrou a autenticação. Verifique se doPost aparece em Apps Script > Execuções e se a implantação está atualizada.');
 }
 function withButton(el,fn){el.addEventListener('click',async ev=>{
  ev.preventDefault();if(state.busy)return;
@@ -236,6 +271,26 @@ function bind(){
  $('monthTable').addEventListener('click',ev=>{const td=ev.target.closest('[data-open-day]');if(td){$('dayInput').value=td.dataset.openDay;renderAll();showSection('today')}});
  $('refreshGlobal').addEventListener('click',()=>refresh());
  $('adminEntry').addEventListener('click',openAdmin);
+ $('adminTestApi').addEventListener('click',async()=>{
+   const el=$('adminLoginStatus'),btn=$('adminTestApi');
+   btn.disabled=true;el.className='admin-login-status pending';el.textContent='Verificando se a API responde à consulta de diagnóstico...';
+   try{
+     const result=await request('health',{},11000);
+     if(!result?.ok){
+       el.className='admin-login-status error';
+       el.textContent=String(result?.error||'Resposta incompatível.')+' O Apps Script publicado pode estar desatualizado.';
+     }else if(!result.configured){
+       el.className='admin-login-status error';
+       el.textContent='A API respondeu, porém as propriedades TEAM_CODE ou ADMIN_PIN não estão configuradas nesta implantação.';
+     }else{
+       el.className='admin-login-status good';
+       el.textContent='API respondeu ao diagnóstico ('+String(result.version||'versão não informada')+'). Agora podemos verificar o envio da autenticação.';
+     }
+   }catch(err){
+     el.className='admin-login-status error';
+     el.textContent='A API não respondeu ao teste: '+String(err?.message||'falha de conexão')+'.';
+   }finally{btn.disabled=false;}
+ });
  $('adminPin').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('adminLoginBtn').click();}});
  $('closeAdmin').addEventListener('click',()=>{$('adminModal').classList.add('hidden')});
  $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden')});
