@@ -113,7 +113,7 @@ function renderCalendar(){const month=state.config?.month||'',hasMonth=validMont
   $('calendar').innerHTML=html;
 }
 function renderSelected(){const day=state.selectedDay,m=state.config?.month||'',v=effectivePost(day);$('selectedTitle').textContent='Dia '+pad(day)+(validMonth(m)?'/'+m.split('-')[1]+'/'+m.split('-')[0]:'');$('selectedPost').textContent=v.label;$('selectedInfo').textContent=v.note;}
-function openAdmin(){if(!state.person)return;feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
+function openAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
 async function loginAdmin(){const pin=$('adminPin').value.trim();if(pin.length<8)throw new Error('Digite a senha administrativa (mínimo de 8 caracteres).');const res=await submitAdmin('auth',{pin});$('adminPin').value='';state.adminToken=res.token;$('adminLogin').classList.add('hidden');$('adminTools').classList.remove('hidden');await loadAdmin();info('Acesso administrativo autorizado.');}
 async function loadAdmin(){const r=await request('adminRoster',{token:state.adminToken});if(!r.ok)throw new Error(r.error||'Falha ao carregar cadastro.');state.adminPeople=r.people||[];state.config=r.config;state.adminPosts=r.posts||[];
   $('monthInput').value=validMonth(r.config?.month)?r.config.month:'';$('confirmPosts').checked=!!r.config?.confirmedPosts;
@@ -139,7 +139,8 @@ function bind(){
   $('loginForm').addEventListener('submit',async ev=>{ev.preventDefault();const btn=$('loginBtn');btn.disabled=true;feedback('loginError','');try{await enter($('regInput').value.trim(),$('teamCode').value.trim());}catch(e){feedback('loginError',e.message);setConnection('offline','Falha no acesso');}finally{btn.disabled=false;}});
   $('refreshBtn').addEventListener('click',()=>refresh());$('logoutBtn').addEventListener('click',logout);
   $('calendar').addEventListener('click',ev=>{const el=ev.target.closest('[data-day]');if(!el)return;state.selectedDay=Number(el.dataset.day);renderCalendar();renderSelected();});
-  $('adminOpen').addEventListener('click',openAdmin);$('closeAdmin').addEventListener('click',()=>$('adminModal').classList.add('hidden'));
+  $('adminOpen').addEventListener('click',openAdmin);$('adminEntry').addEventListener('click',openAdmin);$('closeAdmin').addEventListener('click',()=>$('adminModal').classList.add('hidden'));
+  $('adminLogout').addEventListener('click',()=>{state.adminToken='';state.adminPeople=[];state.adminPosts=[];$('adminLogin').classList.remove('hidden');$('adminTools').classList.add('hidden');$('adminPin').value='';feedback('adminMessage','Sessão administrativa encerrada.',true);});
   $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden');});
   $('swapTurn').addEventListener('change',changeShiftOptions);
   withButton($('adminLoginBtn'),loginAdmin);
