@@ -131,7 +131,7 @@ function setPublicData(people,config,preview){
  renderAll();
  renderStatus(preview?'Prévia em conferência':'Atualizado',preview?'preview':'online');
  $('statusNotice').textContent=preview
- ?(state.snapshotLoaded?'PRÉVIA SALVA (17/12/2026) • A programação está em conferência e pode estar desatualizada.':'PRÉVIA NÃO OFICIAL • Mês, regimes e postos ainda sujeitos a conferência. Não utilizar como escala definitiva.')
+ ?(state.snapshotLoaded?(window.SHIFT9132_LOCAL_ONLY?'EDIÇÕES LOCAIS • Salvas apenas neste aparelho. Exporte backup pela área Admin.':'PRÉVIA SALVA (17/12/2026) • A programação está em conferência e pode estar desatualizada.'):'PRÉVIA NÃO OFICIAL • Mês, regimes e postos ainda sujeitos a conferência. Não utilizar como escala definitiva.')
  :'Escala publicada • '+headerMonth();
  $('statusNotice').className='notice-banner '+(preview?'notice-warning':'notice-success');
 }
@@ -200,6 +200,7 @@ function showSection(name){
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===name));
 }
 async function loadPublicRoster(){
+ if(window.SHIFT9132_LOCAL_ONLY){state.snapshotLoaded=true;setPublicData(window.SHIFT_PREVIEW_SNAPSHOT.people||[],window.SHIFT_PREVIEW_SNAPSHOT.config||{},true);return;}
  const res=await request('publicRoster',{},11000);
  if(!res?.ok)throw new Error(res?.error||'Não foi possível carregar a escala.');
  state.snapshotLoaded=false;setPublicData(res.people||[],res.config||{},!!res.preview||!res.config?.published);
@@ -220,7 +221,7 @@ async function refresh(silent=false){
   if(!silent)info('Falha na atualização.');
  }
 }
-function openAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
+function openAdmin(){if(window.SHIFT9132LocalAdmin?.open){window.SHIFT9132LocalAdmin.open();return;}feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
 async function loginAdmin(){
  const pin=$('adminPin').value.trim();
  if(pin.length<8)throw new Error('Informe a senha administrativa cadastrada nas propriedades do script (mínimo de 8 caracteres).');
@@ -314,7 +315,8 @@ async function start(){
  const snap=window.SHIFT_PREVIEW_SNAPSHOT;
  if(snap?.people?.length){state.snapshotLoaded=true;setPublicData(snap.people,snap.config||{},true);renderStatus('Prévia da escala','preview');}
  else renderAll();
- if(!api()){renderStatus('Prévia da escala','preview');return}
+ if(window.SHIFT9132_LOCAL_ONLY){renderStatus('Prévia local','preview');return;}
+ if(!api()){renderStatus('Prévia da escala','preview');return;}
  await refresh(true);
  state.timer=setInterval(()=>{if(!document.hidden)refresh(true);},120000);
 }
