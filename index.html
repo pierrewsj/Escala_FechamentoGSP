@@ -32,6 +32,8 @@
     <button id="loginBtn" type="submit" class="primary full">Entrar na escala <span>→</span></button>
     <div id="loginError" class="feedback" role="status"></div>
     <div class="subnote">O registro identifica o colaborador, mas não substitui uma autenticação corporativa.</div>
+    <button id="adminEntry" class="secondary full admin-access" type="button">⚙ Entrar como administrador</button>
+    <div class="subnote">Acesso de gestão independente do cadastro dos colaboradores.</div>
   </form>
 </section>
 <section id="appView" class="app-view hidden">
@@ -60,6 +62,7 @@
       <div class="admin-box admin-wide"><h3>Publicar distribuição de postos</h3><div id="pubStatus" class="muted">—</div><div class="button-line"><button id="publishBtn" class="primary">Publicar postos</button><button id="unpublishBtn" class="danger">Retirar publicação</button></div><div class="minor-note">A publicação não calcula folgas. Preencha os regimes e datas-base no Sheets para avaliar folgas individualmente. Não edite diretamente a planilha publicada sem conferir novamente.</div></div>
     </div>
     <button id="adminRefresh" class="secondary">Atualizar dados administrativos</button>
+    <button id="adminLogout" class="secondary">Sair da administração</button>
   </div><div id="adminMessage" class="feedback" role="status"></div>
 </div></div>
 <div id="toast" class="toast" role="status"></div>
