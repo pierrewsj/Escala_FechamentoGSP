@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1224">
+  <meta name="description" content="Consulta compartilhada de escala e postos — Equipe 9132 / Ilha Ecológica.">
+  <title>9132 / SHIFT — Ilha Ecológica</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/config.js"></script>
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="ambient"></div>
+<header class="topbar">
+  <div class="brand"><div class="brand-icon">9132</div><div><strong>9132<span class="slash">/</span>SHIFT</strong><small>ILHA ECOLÓGICA • ESCALA CONECTADA</small></div></div>
+  <div id="connection" class="connection"><span class="status-dot"></span><span id="connectionText">Aguardando conexão</span></div>
+</header>
+<main class="shell">
+<section id="loginView" class="login-view">
+  <div class="intro"><div class="eyebrow">EQUIPE 9132 • PORTAL COMPARTILHADO</div><h1>Sua escala.<br><em>Em um só lugar.</em></h1><p>Confira seus postos diretamente da planilha da Ilha Ecológica. As alterações aparecem para a equipe após a atualização dos dados.</p><div class="intro-pills"><span>☑ Postos do dia</span><span>☑ Dias 01–31</span><span>☑ Sábados HE</span></div></div>
+  <form class="login-panel" id="loginForm">
+    <div class="login-badge">ACESSO DO COLABORADOR</div>
+    <h2>Consultar minha escala</h2>
+    <p>Digite seu registro e a chave de consulta fornecida pela administração.</p>
+    <label for="regInput">Registro</label>
+    <input id="regInput" name="reg" inputmode="numeric" pattern="[0-9]{3,10}" autocomplete="username" placeholder="Ex.: 124792" required>
+    <label for="teamCode">Chave da equipe</label>
+    <input id="teamCode" name="code" type="password" autocomplete="off" placeholder="Chave fornecida pela administração" minlength="10" required>
+    <button id="loginBtn" type="submit" class="primary full">Entrar na escala <span>→</span></button>
+    <div id="loginError" class="feedback" role="status"></div>
+    <div class="subnote">O registro identifica o colaborador, mas não substitui uma autenticação corporativa.</div>
+  </form>
+</section>
+<section id="appView" class="app-view hidden">
+  <div class="app-top"><div><div class="eyebrow">PAINEL PESSOAL</div><h1 id="welcome">Minha escala</h1><div id="identity" class="muted"></div></div><div class="app-actions"><button class="secondary" id="refreshBtn">↻ Atualizar</button><button class="secondary" id="adminOpen">⚙ Administração</button><button class="secondary" id="logoutBtn">Sair</button></div></div>
+  <div id="publicationWarning" class="warning"></div>
+  <div class="stats-grid">
+    <article class="hero-card"><div class="eyebrow">POSTO DE HOJE</div><h2 id="todayPost">—</h2><div id="todaySub" class="muted">Aguardando dados</div><div class="hero-foot" id="todayDate">—</div></article>
+    <article class="metric"><span>Turno</span><strong id="myShift">—</strong><small id="myReg">—</small></article>
+    <article class="metric"><span>Regime</span><strong id="myRegime">Não definido</strong><small>Conforme cadastro</small></article>
+    <article class="metric"><span>Última consulta</span><strong id="lastFetch">—</strong><small>Atualização automática a cada 2 minutos</small></article>
+  </div>
+  <div class="card calendar-card"><div class="card-head"><div><div class="eyebrow">DISTRIBUIÇÃO DE POSTOS</div><h2 id="monthTitle">Escala de referência</h2><p class="muted" id="monthSubtitle">Dias 01 a 31. Sem indicação automática de folgas.</p></div><div class="legend"><span><i class="dot teal"></i> Posto</span><span><i class="dot gold"></i> Sem designação</span></div></div><div class="calendar-week" id="weekHeaders"></div><div id="calendar" class="calendar-grid"></div></div>
+  <div class="bottom-panels"><div class="card"><div class="eyebrow">DETALHES DA DATA</div><h2 id="selectedTitle">Selecione um dia</h2><p id="selectedPost" class="selected-post">—</p><p id="selectedInfo" class="muted"></p></div><div class="card"><div class="eyebrow">INFORMAÇÕES IMPORTANTES</div><p class="muted">Esta escala mostra <strong>distribuição de postos</strong>. Sem regime e início de ciclo confirmados, não é possível determinar automaticamente folgas, férias ou dias efetivamente trabalhados.</p><p id="sourceNotice" class="muted">Os sábados de HE são lançados separadamente na planilha.</p></div></div>
+  <footer>9132 / SHIFT • DADOS CONSULTADOS DO GOOGLE SHEETS • ILHA ECOLÓGICA</footer>
+</section>
+</main>
+<div class="modal-wrap hidden" id="adminModal"><div class="modal"><div class="modal-top"><div><div class="eyebrow">ACESSO RESTRITO</div><h2>Painel de administração</h2></div><button id="closeAdmin" class="close" aria-label="Fechar">×</button></div>
+  <div id="adminLogin"><p class="muted">Insira o PIN configurado nas propriedades do Apps Script. Ele não fica salvo neste site.</p><label for="adminPin">Senha administrativa</label><input id="adminPin" type="password" autocomplete="off" minlength="8"><button id="adminLoginBtn" class="primary full">Desbloquear administração</button></div>
+  <div id="adminTools" class="hidden">
+    <div class="admin-notice">Alterações administrativas são gravadas na planilha e aparecem para todos após atualizarem o aplicativo. Os comandos não são salvos apenas no navegador.</div>
+    <div class="admin-grid">
+      <div class="admin-box"><h3>Mês da escala</h3><label for="monthInput">Mês de referência (AAAA-MM)</label><input id="monthInput" type="month"><button id="saveMonth" class="primary">Salvar mês</button><div class="minor-note">Os dias D01–D31 serão associados ao mês escolhido. Verifique antes de publicar.</div></div>
+      <div class="admin-box"><h3>Validar postos do 2º turno</h3><label class="checkrow"><input type="checkbox" id="confirmPosts"> CMP e RÁDIO estão autorizados para o 2º turno</label><button id="saveConfirm" class="primary">Salvar confirmação</button><div class="minor-note">Exige confirmação administrativa antes da publicação dos postos.</div></div>
+      <div class="admin-box"><h3>Trocar postos em um dia</h3><label for="swapTurn">Turno</label><select id="swapTurn"><option value="1º Turno">1º Turno</option><option value="2º Turno">2º Turno</option></select><label for="swapDay">Dia (01–31)</label><input id="swapDay" type="number" min="1" max="31" value="1"><label for="swapA">Colaborador A</label><select id="swapA"></select><label for="swapB">Colaborador B</label><select id="swapB"></select><button id="swapBtn" class="primary">Trocar postos</button><div class="minor-note">Troca os dois postos, evitando duplicidade. A publicação deve estar desativada.</div></div>
+      <div class="admin-box"><h3>Sábado — hora extra</h3><label for="satDate">Data (sábado)</label><input id="satDate" type="date"><label for="satPerson">Colaborador</label><select id="satPerson"></select><label for="satPost">Posto</label><select id="satPost"></select><label for="satStatus">Status</label><select id="satStatus"><option value="RASCUNHO">RASCUNHO</option><option value="PUBLICADA">PUBLICADA</option></select><button id="satSave" class="primary">Salvar sábado</button></div>
+      <div class="admin-box admin-wide"><h3>Publicar distribuição de postos</h3><div id="pubStatus" class="muted">—</div><div class="button-line"><button id="publishBtn" class="primary">Publicar postos</button><button id="unpublishBtn" class="danger">Retirar publicação</button></div><div class="minor-note">A publicação não calcula folgas. Preencha os regimes e datas-base no Sheets para avaliar folgas individualmente. Não edite diretamente a planilha publicada sem conferir novamente.</div></div>
+    </div>
+    <button id="adminRefresh" class="secondary">Atualizar dados administrativos</button>
+  </div><div id="adminMessage" class="feedback" role="status"></div>
+</div></div>
+<div id="toast" class="toast" role="status"></div>
+</body>
+</html>
