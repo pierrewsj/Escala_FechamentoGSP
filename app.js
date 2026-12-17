@@ -57,7 +57,19 @@ async function submitAdmin(action,payload={}){
   }
   throw new Error('Não foi possível confirmar a gravação. Confira a planilha antes de tentar novamente.');
 }
-function withButton(el,fn){el.addEventListener('click',async ev=>{ev.preventDefault();if(state.busy)return;state.busy=true;el.disabled=true;feedback('adminMessage','');try{await fn();}catch(e){feedback('adminMessage',e.message);}finally{state.busy=false;el.disabled=false;}});}
+function withButton(el,fn){el.addEventListener('click',async ev=>{
+ ev.preventDefault();if(state.busy)return;
+ state.busy=true;el.disabled=true;feedback('adminMessage','');
+ const isLogin=el.id==='adminLoginBtn',oldText=el.textContent;
+ if(isLogin){el.textContent='Verificando acesso...';$('adminLoginStatus').textContent='Conferindo a senha e a resposta do Apps Script...';$('adminLoginStatus').className='admin-login-status pending';}
+ try{await fn();}
+ catch(e){
+   const msg=String(e?.message||'Não foi possível validar o acesso.');
+   feedback('adminMessage',msg);
+   if(isLogin){$('adminLoginStatus').textContent=msg+(msg.includes('confirmar a gravação')?' O servidor não confirmou a tentativa; isso não comprova que a senha está incorreta.':'');$('adminLoginStatus').className='admin-login-status error';}
+ }
+ finally{state.busy=false;el.disabled=false;if(isLogin)el.textContent=oldText;}
+});}
 
 
 function normalizePublicPerson(p){
@@ -113,7 +125,7 @@ function renderToday(){
   const name=(p.name||'').trim().split(/\s+/)[0].toUpperCase();
   const detail=missing?'Posto ainda não confirmado':postLocation(post)||'Distribuição de postos';
   return '<article class="staff-card'+(missing?' missing':'')+'"><div class="staff-name" title="'+esc(p.name)+'">'+esc(name)+'</div><div class="staff-code">'+esc(missing?'—':post)+'</div><div class="staff-sub">'+esc(p.shift+(p.regime?' • '+p.regime:''))+'</div><div class="staff-location">'+esc(detail)+'</div></article>';
- }).join(''):'<div class="empty-state">'+(state.publicPeople.length?'Nenhum colaborador encontrado.':'Carregando a escala...')+'</div>';
+ }).join(''):'<div class="empty-state">'+(state.publicPeople.length?(shift==='3º Turno'?'3º turno ainda não cadastrado na planilha.':'Nenhum colaborador encontrado.'):'Carregando a escala...')+'</div>';
 }
 function renderMonth(){
  const q=$('monthSearch').value.trim(),shift=$('monthShift').value,m=state.publicConfig?.month||'';
@@ -174,7 +186,22 @@ async function refresh(silent=false){
  }
 }
 function openAdmin(){feedback('adminMessage','');$('adminModal').classList.remove('hidden');$('adminLogin').classList.toggle('hidden',!!state.adminToken);$('adminTools').classList.toggle('hidden',!state.adminToken);if(state.adminToken)loadAdmin().catch(e=>feedback('adminMessage',e.message));}
-async function loginAdmin(){const pin=$('adminPin').value.trim();if(pin.length<8)throw new Error('Digite a senha administrativa (mínimo de 8 caracteres).');const res=await submitAdmin('auth',{pin});$('adminPin').value='';state.adminToken=res.token;$('adminLogin').classList.add('hidden');$('adminTools').classList.remove('hidden');await loadAdmin();info('Acesso administrativo autorizado.');}
+async function loginAdmin(){
+ const pin=$('adminPin').value.trim();
+ if(pin.length<8)throw new Error('Informe a senha administrativa cadastrada nas propriedades do script (mínimo de 8 caracteres).');
+ const res=await submitAdmin('auth',{pin});
+ if(!res?.token)throw new Error('O servidor não retornou uma sessão administrativa válida.');
+ state.adminToken=res.token;
+ $('adminLoginStatus').textContent='Senha aceita. Carregando os dados administrativos...';
+ $('adminLoginStatus').className='admin-login-status pending';
+ await loadAdmin();
+ $('adminPin').value='';
+ $('adminLogin').classList.add('hidden');
+ $('adminTools').classList.remove('hidden');
+ $('adminLoginStatus').textContent='Acesso administrativo autorizado.';
+ $('adminLoginStatus').className='admin-login-status good';
+ info('Acesso administrativo autorizado.');
+}
 async function loadAdmin(){const r=await request('adminRoster',{token:state.adminToken});if(!r.ok)throw new Error(r.error||'Falha ao carregar cadastro.');state.adminPeople=r.people||[];state.config=r.config;state.adminPosts=r.posts||[];setPublicData(r.people||[],r.config||{},true);
   $('monthInput').value=validMonth(r.config?.month)?r.config.month:'';$('confirmPosts').checked=!!r.config?.confirmedPosts;
   $('pubStatus').textContent=r.config?.published?'Postos publicados para '+monthLabel(r.config.month):'Prévia não publicada';
@@ -209,6 +236,7 @@ function bind(){
  $('monthTable').addEventListener('click',ev=>{const td=ev.target.closest('[data-open-day]');if(td){$('dayInput').value=td.dataset.openDay;renderAll();showSection('today')}});
  $('refreshGlobal').addEventListener('click',()=>refresh());
  $('adminEntry').addEventListener('click',openAdmin);
+ $('adminPin').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('adminLoginBtn').click();}});
  $('closeAdmin').addEventListener('click',()=>{$('adminModal').classList.add('hidden')});
  $('adminModal').addEventListener('click',e=>{if(e.target===$('adminModal'))$('adminModal').classList.add('hidden')});
  $('swapTurn').addEventListener('change',changeShiftOptions);
